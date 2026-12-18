@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'SnapRecall',
         description:
           '100% on-device visual (CLIP) + OCR hybrid search for your screenshots. Zero cloud uploads.',
-        theme_color: '#09090b',
-        background_color: '#09090b',
+        theme_color: '#f4efe9',
+        background_color: '#f4efe9',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -35,9 +35,26 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globIgnores: ['**/*.wasm'],
+        runtimeCaching: [
+          {
+            urlPattern: /\.wasm$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'snaprecall-wasm-cache',
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+        ],
       },
     }),
   ],
+  server: {
+    allowedHosts: true,
+  },
   worker: {
     format: 'es',
   },
