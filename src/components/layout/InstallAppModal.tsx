@@ -19,13 +19,16 @@ interface InstallAppModalProps {
   apkDownloadUrl?: string;
 }
 
+const DEFAULT_APK_URL =
+  'https://github.com/mdtalhadev1/snaprecall/releases/download/latest/SnapRecall.apk';
+
 export function InstallAppModal({
   open,
   onClose,
   platform,
   canNativeInstall,
   onTriggerNativeInstall,
-  apkDownloadUrl,
+  apkDownloadUrl = DEFAULT_APK_URL,
 }: InstallAppModalProps) {
   const [activeTab, setActiveTab] = useState<'android' | 'ios'>(
     platform === 'ios' ? 'ios' : 'android'
@@ -149,7 +152,7 @@ export function InstallAppModal({
                   </span>
                 </div>
                 <p className="text-xs text-zinc-500">
-                  Direct Android APK build compiled via GitHub Actions.
+                  Download and install SnapRecall directly on your Android phone.
                 </p>
                 {apkDownloadUrl ? (
                   <a
