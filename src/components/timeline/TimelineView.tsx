@@ -61,8 +61,12 @@ export function TimelineView({
   if (totalCount === 0) {
     return (
       <div className="rounded-[28px] border border-dashed border-[#d6ccc2] bg-white p-8 sm:p-14 text-center max-w-2xl mx-auto my-8 space-y-6 shadow-xs">
-        <div className="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center mx-auto text-[#ea580c]">
-          <Sparkles className="w-7 h-7" />
+        <div className="w-24 h-24 rounded-3xl bg-[#faf8f5] border border-[#efe7dd] flex items-center justify-center mx-auto p-3 shadow-xs">
+          <img
+            src="/icons3d/devices-3d.png"
+            alt="Add screenshots"
+            className="w-full h-full object-contain select-none"
+          />
         </div>
 
         <div className="space-y-2">
