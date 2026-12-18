@@ -1,99 +1,591 @@
-import { useState } from 'react';
-import { Sparkles, Search, Layers, CopyCheck, Clock } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  Clock,
+  CopyCheck,
+  Cpu,
+  Download,
+  FolderOpen,
+  Heart,
+  ImagePlus,
+  Layers,
+  Loader2,
+  Mic,
+  MicOff,
+  RefreshCw,
+  Search,
+  UploadCloud,
+  X,
+} from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CollectionsView } from './components/collections/CollectionsView';
+import { DuplicateStudio } from './components/duplicates/DuplicateStudio';
+import { InstallAppModal } from './components/layout/InstallAppModal';
+import { LightboxModal } from './components/lightbox/LightboxModal';
+import { TimelineView } from './components/timeline/TimelineView';
+import { db, deleteScreenshotsByIds, toggleFavorite } from './db/db';
+import { useAIEngine } from './hooks/useAIEngine';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { useSearch } from './hooks/useSearch';
+import { useVoiceSearch } from './hooks/useVoiceSearch';
+import { generateDemoScreenshots } from './lib/demoGenerator';
+import {
+  extractImagesFromDrop,
+  pickFolderFromDesktop,
+  pickPhotosFromDevice,
+} from './lib/galleryAdapter';
+import { COLLECTION_META_MAP, findDuplicateClusters } from './lib/intelligence';
+import type { CollectionSlug, ScreenshotRecord, SearchMode } from './types/screenshot';
 
-type ViewMode = 'landing' | 'timeline' | 'collections' | 'duplicates';
+type AppTab = 'landing' | 'timeline' | 'favorites' | 'collections' | 'duplicates';
+
+const Landing3D = lazy(() => import('./components/landing/Landing3D'));
+
+const EXAMPLE_QUERIES = [
+  'Wo black dashboard design with green buttons',
+  'JazzCash payment 2500',
+  'JavaScript wala error',
+  'Hackathon registration deadline',
+];
 
 export default function App() {
-  const [view, setView] = useState<ViewMode>('landing');
+  const [tab, setTab] = useState<AppTab>('landing');
+  const [query, setQuery] = useState('');
+  const [searchMode, setSearchMode] = useState<SearchMode>('hybrid');
+  const [activeCollection, setActiveCollection] = useState<CollectionSlug | 'all' | 'favorites'>(
+    'all'
+  );
+  const [selectedScreenshot, setSelectedScreenshot] = useState<ScreenshotRecord | null>(null);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isLoadingDemo, setIsLoadingDemo] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  if (view === 'landing') {
+  const { platform, isInstalled, canNativeInstall, triggerNativeInstall } = usePwaInstall();
+  const { modelProgress, indexing, initModels, ingestFiles, reindexAll, reindexSingle, encodeText } =
+    useAIEngine();
+
+  const {
+    isSupported: isVoiceSupported,
+    isListening,
+    error: voiceError,
+    toggleListening,
+  } = useVoiceSearch({
+    onTranscript: (spoken) => {
+      setQuery(spoken);
+      if (tab === 'collections' || tab === 'duplicates') setTab('timeline');
+    },
+  });
+
+  const allScreenshots = useLiveQuery(
+    () => db.screenshots.orderBy('capturedAt').reverse().toArray(),
+    [],
+    []
+  );
+
+  const duplicateClusters = useMemo(
+    () => findDuplicateClusters(allScreenshots),
+    [allScreenshots]
+  );
+
+  const effectiveCollection = tab === 'favorites' ? 'favorites' : activeCollection;
+
+  const { results, isSearching, totalCount, searchLatencyMs } = useSearch({
+    query,
+    mode: searchMode,
+    collection: effectiveCollection,
+    encodeText,
+  });
+
+  useEffect(() => {
+    if (tab !== 'landing' && modelProgress.stage === 'idle') {
+      initModels();
+    }
+  }, [tab, modelProgress.stage, initModels]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === '/' &&
+        tab !== 'landing' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA'
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tab]);
+
+  const handlePickPhotos = useCallback(async () => {
+    const files = await pickPhotosFromDevice();
+    if (files.length > 0) await ingestFiles(files);
+  }, [ingestFiles]);
+
+  const handlePickFolder = useCallback(async () => {
+    const files = await pickFolderFromDesktop();
+    if (files.length > 0) await ingestFiles(files);
+  }, [ingestFiles]);
+
+  const handleLoadDemo = useCallback(async () => {
+    setIsLoadingDemo(true);
+    try {
+      const demoFiles = await generateDemoScreenshots();
+      await ingestFiles(demoFiles);
+    } finally {
+      setIsLoadingDemo(false);
+    }
+  }, [ingestFiles]);
+
+  const handleDrop = useCallback(
+    async (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsDragging(false);
+      const files = extractImagesFromDrop(e.dataTransfer);
+      if (files.length > 0) {
+        if (tab === 'landing') setTab('timeline');
+        await ingestFiles(files);
+      }
+    },
+    [ingestFiles, tab]
+  );
+
+  const handleDeleteOne = useCallback(async (id: string) => {
+    await deleteScreenshotsByIds([id]);
+    setSelectedScreenshot((prev) => (prev?.id === id ? null : prev));
+  }, []);
+
+  const handleCleanDuplicates = useCallback(async (ids: string[]) => {
+    await deleteScreenshotsByIds(ids);
+  }, []);
+
+  const liveSelectedScreenshot = useMemo(() => {
+    if (!selectedScreenshot) return null;
+    return allScreenshots.find((s) => s.id === selectedScreenshot.id) ?? selectedScreenshot;
+  }, [allScreenshots, selectedScreenshot]);
+
+  // ---------------------------------------------------------------------------
+  // LANDING VIEW
+  // ---------------------------------------------------------------------------
+  if (tab === 'landing') {
     return (
-      <main className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-        {/* Track 1: Mount lazy 3D Landing Canvas here (unmounts when entering app) */}
-        <div className="max-w-2xl text-center space-y-6 z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
-            <Sparkles className="w-3.5 h-3.5" />
-            100% On-Device CLIP + OCR — Zero Cloud Uploads
-          </div>
-          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight">
-            Snap<span className="text-emerald-400">Recall</span>
-          </h1>
-          <p className="text-zinc-400 text-base sm:text-lg">
-            Google Photos for Screenshots. Search by visual layout, colors, or exact text —{' '}
-            <span className="text-zinc-200">&ldquo;black dashboard with green buttons&rdquo;</span>,{' '}
-            <span className="text-zinc-200">&ldquo;JazzCash payment 2500&rdquo;</span>, or{' '}
-            <span className="text-zinc-200">&ldquo;JavaScript wala error&rdquo;</span>.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              onClick={() => setView('timeline')}
-              className="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold transition cursor-pointer"
-            >
-              Launch SnapRecall →
-            </button>
-          </div>
-        </div>
-      </main>
+      <>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#f4efe9] text-[#1c1917] flex items-center justify-center gap-2 text-sm">
+              <Loader2 className="w-4 h-4 animate-spin text-[#ea580c]" />
+              Loading SnapRecall…
+            </div>
+          }
+        >
+          <Landing3D
+            onLaunch={() => {
+              window.scrollTo({ top: 0 });
+              setTab('timeline');
+            }}
+            onLaunchWithQuery={(q) => {
+              window.scrollTo({ top: 0 });
+              setQuery(q);
+              setTab('timeline');
+            }}
+            showInstallButton={!isInstalled}
+            onOpenInstall={() => setInstallModalOpen(true)}
+          />
+        </Suspense>
+
+        <InstallAppModal
+          open={installModalOpen}
+          onClose={() => setInstallModalOpen(false)}
+          platform={platform}
+          canNativeInstall={canNativeInstall}
+          onTriggerNativeInstall={triggerNativeInstall}
+        />
+      </>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
-      <header className="border-b border-zinc-800 px-4 py-3 flex items-center justify-between gap-4">
-        <button
-          onClick={() => setView('landing')}
-          className="font-bold text-lg tracking-tight cursor-pointer"
-        >
-          Snap<span className="text-emerald-400">Recall</span>
-        </button>
+  // ---------------------------------------------------------------------------
+  // MAIN WORKSPACE — UNIFIED AVELA WARM PORCELAIN & CORAL-ORANGE EDITORIAL UI
+  // ---------------------------------------------------------------------------
+  const isSearchActive = query.trim().length > 0;
 
-        <div className="flex-1 max-w-xl relative">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder='Try "black dashboard with green buttons" or "JazzCash payment 2500"...'
-            className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-emerald-500"
-          />
+  return (
+    <div
+      className="min-h-screen bg-[#f4efe9] text-[#1c1917] flex flex-col relative"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={handleDrop}
+    >
+      {/* Full-screen Drag & Drop overlay */}
+      {isDragging && (
+        <div className="fixed inset-0 z-50 bg-[#1c1917]/80 backdrop-blur-sm border-4 border-dashed border-[#ea580c] flex flex-col items-center justify-center gap-3 pointer-events-none">
+          <UploadCloud className="w-12 h-12 text-orange-400" />
+          <p className="font-serif-editorial text-3xl text-white">
+            Drop screenshots to index locally
+          </p>
+          <p className="text-xs text-orange-200">100% on-device • Zero cloud upload</p>
+        </div>
+      )}
+
+      {/* Top Sticky Warm Porcelain Header */}
+      <header className="sticky top-0 z-30 border-b border-[#e5dcd2] bg-white/90 backdrop-blur-xl px-3 sm:px-6 py-3 space-y-2.5 shadow-[0_6px_24px_-18px_rgba(28,25,23,0.12)]">
+        <div className="max-w-7xl mx-auto flex items-center gap-3">
+          {/* Brand */}
+          <button
+            type="button"
+            onClick={() => setTab('landing')}
+            className="flex items-center gap-2 shrink-0 cursor-pointer"
+          >
+            <img src="/favicon.svg" alt="SnapRecall" className="w-6 h-6 rounded-md" />
+            <span className="font-serif-editorial text-[24px] leading-none text-[#1c1917]">
+              Snap<span className="italic text-[#c2410c]">Recall</span>
+            </span>
+          </button>
+
+          {/* Hybrid Search Bar with Siri/Google-style Voice Mic */}
+          <div className="flex-1 max-w-2xl relative">
+            <Search className="w-4 h-4 text-[#ea580c] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (tab === 'collections' || tab === 'duplicates') setTab('timeline');
+              }}
+              placeholder={
+                isListening
+                  ? 'Listening… speak what you remember'
+                  : 'Search or tap mic: "black dashboard with green buttons" or "JazzCash 2500"...'
+              }
+              className={`w-full rounded-full pl-10 pr-20 py-2 text-sm text-[#1c1917] placeholder:text-zinc-400 focus:outline-none transition border ${
+                isListening
+                  ? 'bg-orange-50/70 border-[#ea580c] ring-2 ring-orange-500/20'
+                  : 'bg-[#faf8f5] border-[#e5dcd2] focus:border-[#ea580c] focus:bg-white'
+              }`}
+            />
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="p-1 text-zinc-400 hover:text-[#1c1917] cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+              {isVoiceSupported && (
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  title={isListening ? 'Stop listening' : 'Search by voice'}
+                  className={`p-1.5 rounded-full transition cursor-pointer ${
+                    isListening
+                      ? 'bg-[#ea580c] text-white animate-pulse shadow-md shadow-orange-500/40'
+                      : 'text-zinc-500 hover:text-[#ea580c] hover:bg-orange-50'
+                  }`}
+                  aria-label="Voice search"
+                >
+                  {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                </button>
+              )}
+            </div>
+            {voiceError && (
+              <p className="absolute left-4 -bottom-5 text-[10.5px] text-rose-600 font-medium">
+                {voiceError}
+              </p>
+            )}
+          </div>
+
+          {/* Right Add Controls */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handlePickPhotos}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-xs font-medium transition cursor-pointer shadow-xs"
+            >
+              <ImagePlus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Add Screenshots</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePickFolder}
+              title="Select Local Folder"
+              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#f5f0ea] hover:bg-orange-50 border border-[#e5dcd2] text-[#1c1917] text-xs font-medium transition cursor-pointer"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-[#ea580c]" /> Folder
+            </button>
+            {totalCount > 0 && (
+              <button
+                type="button"
+                onClick={() => void reindexAll()}
+                disabled={indexing.active}
+                title="Re-scan all screenshots with full top-to-bottom OCR + CLIP"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-orange-50 border border-[#e5dcd2] text-zinc-700 hover:text-[#ea580c] text-xs font-medium transition cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${indexing.active ? 'animate-spin' : ''}`} />
+                Re-Scan
+              </button>
+            )}
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={() => setInstallModalOpen(true)}
+                title="Install SnapRecall on Android, iPhone, or Desktop"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-orange-50 border border-[#e5dcd2] text-zinc-700 hover:text-[#ea580c] text-xs font-medium transition cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-[#ea580c]" />
+                <span className="hidden lg:inline">Install</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        <nav className="hidden sm:flex items-center gap-2 text-sm">
-          <button
-            onClick={() => setView('timeline')}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer ${
-              view === 'timeline' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Clock className="w-4 h-4" /> Timeline
-          </button>
-          <button
-            onClick={() => setView('collections')}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer ${
-              view === 'collections' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Layers className="w-4 h-4" /> Collections
-          </button>
-          <button
-            onClick={() => setView('duplicates')}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer ${
-              view === 'duplicates' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <CopyCheck className="w-4 h-4" /> Duplicates
-          </button>
-        </nav>
+        {/* Second Row: Pill Navigation + Search Mode + AI Status */}
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+          {/* Desktop Navigation Pills */}
+          <nav className="hidden sm:flex items-center gap-1 p-1 rounded-full bg-[#f5f0ea] border border-[#e5dcd2]">
+            {(
+              [
+                { id: 'timeline', label: 'Timeline', icon: Clock, count: totalCount },
+                {
+                  id: 'favorites',
+                  label: 'Favorites',
+                  icon: Heart,
+                  count: allScreenshots.filter((s) => s.isFavorite === 1).length,
+                },
+                { id: 'collections', label: 'Collections', icon: Layers, count: 6 },
+                {
+                  id: 'duplicates',
+                  label: 'Duplicates',
+                  icon: CopyCheck,
+                  count: duplicateClusters.length,
+                },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.id);
+                    if (item.id === 'timeline') setActiveCollection('all');
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-medium transition cursor-pointer ${
+                    active
+                      ? 'bg-[#24211e] text-white shadow-xs'
+                      : 'text-zinc-600 hover:text-[#1c1917]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {item.label}
+                  {item.count > 0 && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : item.id === 'duplicates'
+                            ? 'bg-orange-100 text-[#c2410c]'
+                            : 'bg-[#e5dcd2] text-zinc-700'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Mode Pills & AI Engine Status */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex rounded-full bg-[#f5f0ea] border border-[#e5dcd2] p-0.5">
+              {(['hybrid', 'visual', 'text'] as SearchMode[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setSearchMode(m)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize transition cursor-pointer ${
+                    searchMode === m
+                      ? 'bg-white text-[#ea580c] shadow-xs'
+                      : 'text-zinc-500 hover:text-[#1c1917]'
+                  }`}
+                >
+                  {m === 'hybrid' ? 'Hybrid' : m === 'visual' ? 'Visual (CLIP)' : 'Text (OCR)'}
+                </button>
+              ))}
+            </div>
+
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#faf8f5] border border-[#e5dcd2] text-[11px] font-medium text-zinc-700">
+              {modelProgress.stage === 'ready' ? (
+                <>
+                  <Cpu className="w-3.5 h-3.5 text-emerald-600" />
+                  AI Ready ({modelProgress.device.toUpperCase()})
+                </>
+              ) : modelProgress.stage === 'error' ? (
+                <span className="text-rose-600">AI Error (OCR Fallback)</span>
+              ) : (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ea580c]" />
+                  {modelProgress.stage === 'loading-ocr'
+                    ? 'Loading OCR (~5MB)…'
+                    : `Loading CLIP ${modelProgress.clipProgress}%`}
+                </>
+              )}
+            </span>
+
+            {isSearchActive && (
+              <span className="text-[11px] font-medium text-zinc-500">
+                {isSearching ? 'Encoding…' : `${searchLatencyMs} ms`}
+              </span>
+            )}
+          </div>
+        </div>
       </header>
 
-      <main className="flex-1 p-6 max-w-6xl w-full mx-auto">
-        <div className="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-zinc-400">
-          <p className="text-base font-medium text-zinc-200 mb-1">
-            Starter Workspace Ready ({view})
-          </p>
-          <p className="text-sm">
-            See <code className="text-emerald-400">TEAM_GUIDE.md</code> to claim your track and start building!
-          </p>
+      {/* Live Indexing Progress Banner */}
+      {indexing.active && (
+        <div className="bg-orange-50 border-b border-orange-200 px-4 py-2 text-xs text-[#9a3412] flex items-center justify-center gap-3">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ea580c] shrink-0" />
+          <span>
+            Indexing locally ({indexing.completed}/{indexing.total}):{' '}
+            <strong className="text-[#1c1917]">{indexing.currentFilename}</strong>
+          </span>
         </div>
+      )}
+
+      {/* Active Collection Filter Chip & Example Query Chips */}
+      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4 space-y-2">
+        {totalCount > 0 && (tab === 'timeline' || tab === 'favorites') && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <span className="text-[11px] font-medium text-zinc-400 shrink-0">Try:</span>
+            {EXAMPLE_QUERIES.map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                onClick={() => setQuery(sample)}
+                className="shrink-0 text-[11.5px] px-3 py-1 rounded-full bg-white hover:bg-orange-50 border border-[#e5dcd2] text-zinc-700 hover:text-[#ea580c] hover:border-orange-200 transition cursor-pointer"
+              >
+                {sample}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeCollection !== 'all' && activeCollection !== 'favorites' && tab === 'timeline' && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-zinc-500">Filtered by collection:</span>
+            <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-[#c2410c] font-semibold">
+              {COLLECTION_META_MAP[activeCollection].label}
+              <button
+                type="button"
+                onClick={() => setActiveCollection('all')}
+                className="hover:text-[#1c1917] cursor-pointer"
+                aria-label="Remove collection filter"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Main View Content */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
+        {(tab === 'timeline' || tab === 'favorites') && (
+          <TimelineView
+            results={results}
+            isSearchActive={isSearchActive}
+            totalCount={totalCount}
+            onOpenLightbox={setSelectedScreenshot}
+            onToggleFavorite={(id) => void toggleFavorite(id)}
+            onDelete={(id) => void handleDeleteOne(id)}
+            onPickPhotos={() => void handlePickPhotos()}
+            onPickFolder={() => void handlePickFolder()}
+            onLoadDemo={() => void handleLoadDemo()}
+            isLoadingDemo={isLoadingDemo}
+          />
+        )}
+
+        {tab === 'collections' && (
+          <CollectionsView
+            screenshots={allScreenshots}
+            onSelectCollection={(slug) => {
+              setActiveCollection(slug);
+              setTab('timeline');
+            }}
+          />
+        )}
+
+        {tab === 'duplicates' && (
+          <DuplicateStudio
+            clusters={duplicateClusters}
+            onCleanCluster={(ids) => void handleCleanDuplicates(ids)}
+            onOpenLightbox={setSelectedScreenshot}
+          />
+        )}
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#e5dcd2] px-2 py-2 grid grid-cols-4 gap-1">
+        {(
+          [
+            { id: 'timeline', label: 'Timeline', icon: Clock },
+            { id: 'favorites', label: 'Favorites', icon: Heart },
+            { id: 'collections', label: 'Albums', icon: Layers },
+            { id: 'duplicates', label: 'Dupes', icon: CopyCheck },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setTab(item.id);
+                if (item.id === 'timeline') setActiveCollection('all');
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[11px] font-semibold cursor-pointer ${
+                active ? 'text-[#ea580c] bg-orange-50' : 'text-zinc-500'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Fullscreen Lightbox Modal */}
+      {liveSelectedScreenshot && (
+        <LightboxModal
+          screenshot={liveSelectedScreenshot}
+          allScreenshots={allScreenshots}
+          onClose={() => setSelectedScreenshot(null)}
+          onSelect={setSelectedScreenshot}
+          onToggleFavorite={(id) => void toggleFavorite(id)}
+          onDelete={(id) => void handleDeleteOne(id)}
+          onReindex={(item) => void reindexSingle(item)}
+          isReindexing={indexing.active && indexing.currentFilename === liveSelectedScreenshot.filename}
+        />
+      )}
+
+      {/* Cross-Platform Install Modal */}
+      <InstallAppModal
+        open={installModalOpen}
+        onClose={() => setInstallModalOpen(false)}
+        platform={platform}
+        canNativeInstall={canNativeInstall}
+        onTriggerNativeInstall={triggerNativeInstall}
+      />
     </div>
   );
 }
