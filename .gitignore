@@ -27,6 +27,14 @@ Thumbs.db
 .env.local
 .env.*.local
 
-# Capacitor native builds (v2)
-android/
+# Capacitor native build artifacts (keep android/ project config, ignore build outputs)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
 ios/
+
+# TypeScript build cache
+*.tsbuildinfo
+
