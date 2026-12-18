@@ -6,6 +6,7 @@ import {
   markScreenshotFailed,
   updateIndexedScreenshot,
 } from '../db/db';
+import { isHdScanConfigured, runGeminiHdOcr } from '../lib/geminiOcr';
 import { preprocessForOcr, preprocessImageFile } from '../lib/imagePreprocess';
 import type {
   AIModelProgress,
@@ -33,7 +34,29 @@ interface PendingJob {
  * TRACK 3 — React Hook Managing the On-Device AI Web Worker & Serial Indexing Queue
  * Processes screenshots strictly 1-by-1 so mobile RAM stays safe and UI stays 60 FPS.
  */
+const HD_OCR_PREF_KEY = 'snaprecall_hd_ocr_enabled';
+
 export function useAIEngine() {
+  const [hdOcrEnabled, setHdOcrEnabledState] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(HD_OCR_PREF_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const hdOcrRef = useRef(hdOcrEnabled);
+  hdOcrRef.current = hdOcrEnabled;
+
+  const setHdOcrEnabled = useCallback((enabled: boolean) => {
+    setHdOcrEnabledState(enabled);
+    hdOcrRef.current = enabled;
+    try {
+      window.localStorage.setItem(HD_OCR_PREF_KEY, enabled ? '1' : '0');
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const workerRef = useRef<Worker | null>(null);
   const queueRef = useRef<PendingJob[]>([]);
   const processingRef = useRef(false);
@@ -150,8 +173,20 @@ export function useAIEngine() {
           });
         });
 
+        let finalOcrText = result.ocrText;
+
+        // If user opted in to HD AI Scan and a key is available, upgrade OCR with ~100% formatted Vision OCR
+        if (hdOcrRef.current && isHdScanConfigured()) {
+          try {
+            const hdText = await runGeminiHdOcr(job.imageBlob);
+            if (hdText) finalOcrText = hdText;
+          } catch {
+            // Silently keep offline Tesseract OCR result if offline or rate-limited
+          }
+        }
+
         await updateIndexedScreenshot(job.id, {
-          ocrText: result.ocrText,
+          ocrText: finalOcrText,
           embedding: result.embedding,
           collections: result.collections,
           status: 'indexed',
@@ -340,13 +375,27 @@ export function useAIEngine() {
     [drainQueue, initModels]
   );
 
+  const hdScanSingle = useCallback(async (item: ScreenshotRecord): Promise<string> => {
+    const hdText = await runGeminiHdOcr(item.displayBlob);
+    await updateIndexedScreenshot(item.id, {
+      ocrText: hdText,
+      embedding: item.embedding,
+      collections: item.collections,
+      status: 'indexed',
+    });
+    return hdText;
+  }, []);
+
   return {
     modelProgress,
     indexing,
+    hdOcrEnabled,
+    setHdOcrEnabled,
     initModels,
     ingestFiles,
     reindexAll,
     reindexSingle,
+    hdScanSingle,
     encodeText,
   };
 }

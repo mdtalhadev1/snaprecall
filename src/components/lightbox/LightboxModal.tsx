@@ -24,6 +24,7 @@ interface LightboxModalProps {
   onDelete: (id: string) => void;
   onReindex?: (screenshot: ScreenshotRecord) => void;
   isReindexing?: boolean;
+  onHdScan?: (screenshot: ScreenshotRecord) => Promise<void>;
 }
 
 function SimilarThumb({
@@ -60,9 +61,12 @@ export function LightboxModal({
   onDelete,
   onReindex,
   isReindexing = false,
+  onHdScan,
 }: LightboxModalProps) {
   const displayUrl = useObjectUrl(screenshot.displayBlob);
   const [copied, setCopied] = useState(false);
+  const [hdScanning, setHdScanning] = useState(false);
+  const [hdError, setHdError] = useState<string | null>(null);
 
   const currentIndex = useMemo(
     () => allScreenshots.findIndex((s) => s.id === screenshot.id),
@@ -99,6 +103,19 @@ export function LightboxModal({
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // Ignore clipboard failure
+    }
+  };
+
+  const handleHdScan = async () => {
+    if (!onHdScan || hdScanning) return;
+    setHdError(null);
+    setHdScanning(true);
+    try {
+      await onHdScan(screenshot);
+    } catch (err) {
+      setHdError(err instanceof Error ? err.message : 'HD Scan failed.');
+    } finally {
+      setHdScanning(false);
     }
   };
 
@@ -229,19 +246,31 @@ export function LightboxModal({
             </div>
           </div>
 
-          {/* Extracted OCR Text + 1-Click Copy & Re-Scan */}
+          {/* Extracted OCR Text + 1-Click Copy, Offline Re-Scan & HD AI Scan */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
                 Extracted OCR Text
               </span>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
+                {onHdScan && (
+                  <button
+                    type="button"
+                    onClick={() => void handleHdScan()}
+                    disabled={hdScanning || isReindexing}
+                    title="Run optional HD AI Scan (~100% formatted OCR)"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[11px] font-semibold text-[#c2410c] disabled:opacity-50 cursor-pointer transition"
+                  >
+                    <Sparkles className={`w-3 h-3 ${hdScanning ? 'animate-spin' : ''}`} />
+                    {hdScanning ? 'HD…' : 'HD Scan'}
+                  </button>
+                )}
                 {onReindex && (
                   <button
                     type="button"
                     onClick={() => onReindex(screenshot)}
-                    disabled={isReindexing}
-                    title="Re-scan this screenshot with structured OCR"
+                    disabled={isReindexing || hdScanning}
+                    title="Re-scan offline with local Tesseract OCR"
                     className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-[#ea580c] disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw className={`w-3 h-3 ${isReindexing ? 'animate-spin text-[#ea580c]' : ''}`} />
@@ -260,9 +289,14 @@ export function LightboxModal({
                 )}
               </div>
             </div>
+            {hdError && (
+              <p className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5">
+                {hdError}
+              </p>
+            )}
             <div className="rounded-2xl bg-white border border-[#e5dcd2] p-3.5 font-mono text-[11.5px] text-zinc-700 max-h-64 overflow-y-auto whitespace-pre-wrap break-words leading-relaxed select-text">
               {screenshot.ocrText ||
-                (screenshot.status === 'pending' || isReindexing
+                (screenshot.status === 'pending' || isReindexing || hdScanning
                   ? 'OCR indexing in progress…'
                   : 'No readable text detected in this screenshot.')}
             </div>
