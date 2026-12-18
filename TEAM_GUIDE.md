@@ -34,7 +34,7 @@ To avoid merge conflicts across a **3-person hackathon team**, the app is split 
 
 ### First Time Setup (After Repo Owner Pushes `main`)
 ```bash
-git clone https://github.com/<owner-username>/snaprecall.git
+git clone https://github.com/mdtalhadev1/snaprecall.git
 cd snaprecall
 npm install
 npm run dev

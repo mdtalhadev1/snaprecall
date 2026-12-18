@@ -36,7 +36,7 @@ With **SnapRecall**, just search naturally (even in **Roman Urdu + English**):
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/snaprecall.git
+git clone https://github.com/mdtalhadev1/snaprecall.git
 cd snaprecall
 
 # 2. Install dependencies (node_modules is intentionally NOT committed!)
