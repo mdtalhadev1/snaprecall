@@ -56,7 +56,11 @@ export function DriveSyncModal({
 
   const handleSaveKey = () => {
     setCustomGeminiApiKey(customKey);
-    setSavedKeyConfigured(isHdScanConfigured());
+    const configured = isHdScanConfigured();
+    setSavedKeyConfigured(configured);
+    if (!configured && !hasEnvGeminiKey && hdOcrEnabled) {
+      onToggleHdOcr(false);
+    }
     setKeySaved(true);
     window.setTimeout(() => setKeySaved(false), 1800);
   };

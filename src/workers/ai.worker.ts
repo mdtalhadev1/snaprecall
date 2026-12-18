@@ -178,14 +178,22 @@ async function initModels(): Promise<void> {
 
       const loadClipOnDevice = async (device: WorkerDevice) => {
         const opts = { dtype: 'q8' as const, device, progress_callback: onProgress };
-        const [tok, proc, vis, txt] = await Promise.all([
-          tokenizer ? Promise.resolve(tokenizer) : AutoTokenizer.from_pretrained(CLIP_MODEL_ID),
-          processor ? Promise.resolve(processor) : AutoProcessor.from_pretrained(CLIP_MODEL_ID),
+        const [vis, txt] = await Promise.all([
           CLIPVisionModelWithProjection.from_pretrained(CLIP_MODEL_ID, opts),
           CLIPTextModelWithProjection.from_pretrained(CLIP_MODEL_ID, opts),
+          tokenizer
+            ? Promise.resolve(tokenizer)
+            : AutoTokenizer.from_pretrained(CLIP_MODEL_ID).then((t) => {
+                tokenizer = t;
+                return t;
+              }),
+          processor
+            ? Promise.resolve(processor)
+            : AutoProcessor.from_pretrained(CLIP_MODEL_ID).then((p) => {
+                processor = p;
+                return p;
+              }),
         ]);
-        tokenizer = tok;
-        processor = proc;
         visionModel = vis;
         textModel = txt;
       };
@@ -344,7 +352,7 @@ self.onmessage = async (event: MessageEvent) => {
           : Promise.resolve(undefined);
 
       const [ocrText, embedding] = await Promise.all([ocrTask, clipTask]);
-      const needsClip = shouldRunClip && !isClipReady;
+      const needsClip = shouldRunClip && !embedding;
 
       // 3. Classify into Automatic Collections (Zero-Shot CLIP + OCR rules)
       const collections = classifyScreenshot(embedding, ocrText, categoryEmbeddings);

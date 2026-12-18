@@ -88,6 +88,7 @@ export function useAIEngine() {
   const workerRef = useRef<Worker | null>(null);
   const queueRef = useRef<PendingJob[]>([]);
   const activeJobIdRef = useRef<string | null>(null);
+  const activeJobModeRef = useRef<'full' | 'clip-only' | null>(null);
   const processingRef = useRef(false);
   const resumedPendingRef = useRef(false);
   const clipBackfillDoneRef = useRef(false);
@@ -109,6 +110,8 @@ export function useAIEngine() {
     ocrReady: false,
     device: 'unknown',
   });
+  const modelStageRef = useRef(modelProgress.stage);
+  modelStageRef.current = modelProgress.stage;
 
   const [indexing, setIndexing] = useState<IndexingProgress>({
     active: false,
@@ -171,7 +174,9 @@ export function useAIEngine() {
 
     worker.onerror = (event) => {
       const message = event.message || 'AI worker crashed';
+      queueRef.current.length = 0;
       flushPendingResolvers(message);
+      worker.terminate();
       workerRef.current = null;
       setModelProgress((prev) => ({
         ...prev,
@@ -220,10 +225,12 @@ export function useAIEngine() {
       while (queueRef.current.length > 0) {
         const job = queueRef.current.shift()!;
         activeJobIdRef.current = job.id;
+        activeJobModeRef.current = job.mode ?? 'full';
 
         const record = await db.screenshots.get(job.id);
         if (!record) {
           activeJobIdRef.current = null;
+          activeJobModeRef.current = null;
           setIndexing((prev) => ({ ...prev, completed: prev.completed + 1 }));
           continue;
         }
@@ -234,6 +241,8 @@ export function useAIEngine() {
           currentId: record.id,
           currentFilename: record.filename,
         }));
+
+        let needsClipBackfill = false;
 
         try {
           if (job.mode === 'clip-only') {
@@ -287,9 +296,7 @@ export function useAIEngine() {
                 collections = mergeCollections(clipRes.collections, fallback.collections);
               }
 
-              if (clipRes.needsClip) {
-                clipBackfillIdsRef.current.add(record.id);
-              }
+              needsClipBackfill = clipRes.needsClip;
 
               await updateIndexedScreenshot(record.id, {
                 ocrText: finalOcrText,
@@ -306,9 +313,7 @@ export function useAIEngine() {
                 ocrBlob,
               });
 
-              if (result.needsClip) {
-                clipBackfillIdsRef.current.add(record.id);
-              }
+              needsClipBackfill = result.needsClip;
 
               await updateIndexedScreenshot(record.id, {
                 ocrText: result.ocrText,
@@ -324,15 +329,31 @@ export function useAIEngine() {
           }
         } finally {
           activeJobIdRef.current = null;
+          activeJobModeRef.current = null;
+        }
+
+        let extraTotal = 0;
+        if (needsClipBackfill) {
+          if (modelStageRef.current === 'ready') {
+            const alreadyQueued = queueRef.current.some((q) => q.id === record.id);
+            if (!alreadyQueued) {
+              queueRef.current.push({ id: record.id, filename: record.filename, mode: 'clip-only' });
+              extraTotal = 1;
+            }
+          } else {
+            clipBackfillIdsRef.current.add(record.id);
+          }
         }
 
         setIndexing((prev) => ({
           ...prev,
           completed: prev.completed + 1,
+          total: prev.total + extraTotal,
         }));
       }
     } finally {
       activeJobIdRef.current = null;
+      activeJobModeRef.current = null;
       processingRef.current = false;
       setIndexing((prev) => ({
         ...prev,
@@ -352,7 +373,12 @@ export function useAIEngine() {
 
       const unique: PendingJob[] = [];
       for (const job of jobs) {
-        if (job.id === activeJobIdRef.current) continue;
+        if (
+          job.id === activeJobIdRef.current &&
+          (activeJobModeRef.current !== 'clip-only' || job.mode === 'clip-only')
+        ) {
+          continue;
+        }
         const existing = queuedById.get(job.id);
         if (existing) {
           // Upgrade queued clip-only job to full if user requests reindex
