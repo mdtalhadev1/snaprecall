@@ -8,7 +8,7 @@ To avoid merge conflicts across a **3-person hackathon team**, the app is split 
 
 | Track | Module | Owned Files / Folders | Suggested Branch |
 | :--- | :--- | :--- | :--- |
-| **Track 1** | **Three.js 3D Landing Page** | `src/components/landing/**` | `feat/landing-3d` |
+| **Track 1** | **3D Landing Page** | `src/components/landing/**` | `feat/landing-3d` |
 | **Track 2** | **Gallery Ingestion, Preprocessing & Demo Pack** | `src/lib/galleryAdapter.ts`, `src/lib/imagePreprocess.ts`, `src/lib/demoGenerator.ts` | `feat/ingestion-preprocess` |
 | **Track 3** | **Local AI Web Worker (CLIP + Dark-Mode OCR)** | `src/workers/ai.worker.ts`, `src/hooks/useAIEngine.ts` | `feat/ai-worker` |
 | **Track 4** | **IndexedDB & Hybrid Search Engine (RRF + Roman Urdu)** | `src/db/db.ts`, `src/lib/searchEngine.ts`, `src/hooks/useSearch.ts` | `feat/search-db` |

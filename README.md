@@ -1,7 +1,7 @@
 # SnapRecall — Google Photos for Screenshots
 
 > **100% On-Device Visual (CLIP) + OCR Hybrid Search for Your Screenshots.**
-> Zero cloud uploads. Zero backend server. Installable PWA with an interactive Three.js 3D landing experience.
+> Zero cloud uploads. Zero backend server. Installable PWA with an interactive 3D landing experience.
 
 ---
 
@@ -25,7 +25,7 @@ With **SnapRecall**, just search naturally (even in **Roman Urdu + English**):
 - **Automatic Collections:** Zero-shot CLIP + OCR keyword rules auto-group screenshots into *UI & Design*, *Receipts & Payments*, *Code & Errors*, *Events & Deadlines*, *Chats & Social*, and *Notes & Docs*.
 - **Duplicate & Near-Duplicate Studio:** Detects exact (`SHA-256`) and near-duplicates (`dHash` + CLIP cosine $\ge 0.95$) with 1-click cleanup.
 - **Google Photos-Style Timeline & Lightbox:** Chronological date grouping + 1-click Copy OCR Text + Visually Similar search.
-- **Interactive Three.js 3D Landing Page:** Unmounts WebGL cleanly when entering the app so AI WebGPU/RAM stays fast.
+- **Interactive 3D Landing Page:** Unmounts the 3D canvas cleanly when entering the app so AI WebGPU/RAM stays fast.
 - **Installable Offline PWA:** Works on Windows, Mac, Android, and iOS — offline forever once models cache.
 
 ---
@@ -62,4 +62,4 @@ Open `http://localhost:5173` in Chrome/Edge.
 
 ## Tech Stack
 
-`Vite` · `React 18` · `TypeScript` · `Tailwind CSS v4` · `Three.js (@react-three/fiber)` · `Transformers.js (CLIP)` · `Tesseract.js (OCR)` · `Dexie (IndexedDB)` · `Vite PWA`
+`Vite` · `React 18` · `TypeScript` · `Tailwind CSS v4` · `3D Landing UI` · `Transformers.js (CLIP)` · `Tesseract.js (OCR)` · `Dexie (IndexedDB)` · `Vite PWA`

@@ -91,7 +91,7 @@ snaprecall/
 
 | Track | Module | Owned Files / Folders |
 | :--- | :--- | :--- |
-| **Track 1** | **Three.js 3D Landing Page** *(unmounts WebGL on entering app)* | `src/components/landing/**` |
+| **Track 1** | **3D Landing Page** *(unmounts 3D canvas on entering app)* | `src/components/landing/**` |
 | **Track 2** | **Gallery Ingestion, Preprocessing & Demo Pack** | `src/lib/galleryAdapter.ts`, `src/lib/imagePreprocess.ts`, `src/lib/demoGenerator.ts` |
 | **Track 3** | **Local AI Web Worker (CLIP + Dark-Mode OCR)** | `src/workers/ai.worker.ts`, `src/hooks/useAIEngine.ts` |
 | **Track 4** | **IndexedDB & Hybrid Search Engine (RRF + Roman Urdu)** | `src/db/db.ts`, `src/lib/searchEngine.ts`, `src/hooks/useSearch.ts` |

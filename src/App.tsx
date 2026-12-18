@@ -9,7 +9,7 @@ export default function App() {
   if (view === 'landing') {
     return (
       <main className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-        {/* Track 1: Mount lazy Three.js 3D Landing Canvas here (unmounts when entering app) */}
+        {/* Track 1: Mount lazy 3D Landing Canvas here (unmounts when entering app) */}
         <div className="max-w-2xl text-center space-y-6 z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium">
             <Sparkles className="w-3.5 h-3.5" />
