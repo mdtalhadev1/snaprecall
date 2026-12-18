@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Clock,
+  Cloud,
   CopyCheck,
   Cpu,
   Download,
@@ -13,17 +14,20 @@ import {
   MicOff,
   RefreshCw,
   Search,
+  Sparkles,
   UploadCloud,
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CollectionsView } from './components/collections/CollectionsView';
 import { DuplicateStudio } from './components/duplicates/DuplicateStudio';
+import { DriveSyncModal } from './components/layout/DriveSyncModal';
 import { InstallAppModal } from './components/layout/InstallAppModal';
 import { LightboxModal } from './components/lightbox/LightboxModal';
 import { TimelineView } from './components/timeline/TimelineView';
 import { db, deleteScreenshotsByIds, toggleFavorite } from './db/db';
 import { useAIEngine } from './hooks/useAIEngine';
+import { useGoogleDrive } from './hooks/useGoogleDrive';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { useSearch } from './hooks/useSearch';
 import { useVoiceSearch } from './hooks/useVoiceSearch';
@@ -56,13 +60,25 @@ export default function App() {
   );
   const [selectedScreenshot, setSelectedScreenshot] = useState<ScreenshotRecord | null>(null);
   const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [driveModalOpen, setDriveModalOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isLoadingDemo, setIsLoadingDemo] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const { platform, isInstalled, canNativeInstall, triggerNativeInstall } = usePwaInstall();
-  const { modelProgress, indexing, initModels, ingestFiles, reindexAll, reindexSingle, encodeText } =
-    useAIEngine();
+  const {
+    modelProgress,
+    indexing,
+    hdOcrEnabled,
+    setHdOcrEnabled,
+    initModels,
+    ingestFiles,
+    reindexAll,
+    reindexSingle,
+    hdScanSingle,
+    encodeText,
+  } = useAIEngine();
+  const drive = useGoogleDrive();
 
   const {
     isSupported: isVoiceSupported,
@@ -332,6 +348,28 @@ export default function App() {
                 Re-Scan
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setDriveModalOpen(true)}
+              title="Optional Google Drive Sync & HD AI Scan"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-medium transition cursor-pointer ${
+                drive.isConnected
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                  : 'bg-white hover:bg-orange-50 border-[#e5dcd2] text-zinc-700 hover:text-[#ea580c]'
+              }`}
+            >
+              {drive.isSyncing ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ea580c]" />
+              ) : (
+                <Cloud className={`w-3.5 h-3.5 ${drive.isConnected ? 'text-emerald-600' : 'text-[#ea580c]'}`} />
+              )}
+              <span className="hidden lg:inline">
+                {drive.isConnected ? 'Drive Synced' : 'Drive Sync'}
+              </span>
+              {hdOcrEnabled && (
+                <Sparkles className="w-3 h-3 text-[#ea580c]" aria-label="HD AI Scan enabled" />
+              )}
+            </button>
             {!isInstalled && (
               <button
                 type="button"
@@ -575,8 +613,27 @@ export default function App() {
           onDelete={(id) => void handleDeleteOne(id)}
           onReindex={(item) => void reindexSingle(item)}
           isReindexing={indexing.active && indexing.currentFilename === liveSelectedScreenshot.filename}
+          onHdScan={async (item) => {
+            await hdScanSingle(item);
+          }}
         />
       )}
+
+      {/* Optional Google Drive Sync & HD AI Scan Modal */}
+      <DriveSyncModal
+        open={driveModalOpen}
+        onClose={() => setDriveModalOpen(false)}
+        isConfigured={drive.isConfigured}
+        isConnected={drive.isConnected}
+        isSyncing={drive.isSyncing}
+        lastSyncedAt={drive.lastSyncedAt}
+        progress={drive.progress}
+        error={drive.error}
+        onConnectAndSync={() => void drive.connectAndSync()}
+        onDisconnect={drive.disconnect}
+        hdOcrEnabled={hdOcrEnabled}
+        onToggleHdOcr={setHdOcrEnabled}
+      />
 
       {/* Cross-Platform Install Modal */}
       <InstallAppModal
