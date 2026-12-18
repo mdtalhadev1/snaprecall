@@ -1,5 +1,5 @@
 import { Check, Copy, Heart, Loader2, Sparkles, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useObjectUrl } from '../../hooks/useObjectUrl';
 import { COLLECTION_META_MAP } from '../../lib/intelligence';
 import type { ScreenshotRecord, SearchResult } from '../../types/screenshot';
@@ -12,7 +12,7 @@ interface ScreenshotCardProps {
   onDelete: (id: string) => void;
 }
 
-export function ScreenshotCard({
+export const ScreenshotCard = memo(function ScreenshotCard({
   result,
   isSearchActive,
   onOpen,
@@ -20,7 +20,7 @@ export function ScreenshotCard({
   onDelete,
 }: ScreenshotCardProps) {
   const { screenshot, matchReason, visualScore, ocrSnippet } = result;
-  const thumbUrl = useObjectUrl(screenshot.thumbBlob);
+  const thumbUrl = useObjectUrl(screenshot.thumbBlob, screenshot.id);
   const [copied, setCopied] = useState(false);
 
   const handleCopyOcr = async (e: React.MouseEvent) => {
@@ -155,4 +155,4 @@ export function ScreenshotCard({
       </div>
     </article>
   );
-}
+});

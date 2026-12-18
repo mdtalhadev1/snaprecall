@@ -63,7 +63,7 @@ export default function App() {
   const [activeCollection, setActiveCollection] = useState<CollectionSlug | 'all' | 'favorites'>(
     'all'
   );
-  const [selectedScreenshot, setSelectedScreenshot] = useState<ScreenshotRecord | null>(null);
+  const [selectedScreenshotId, setSelectedScreenshotId] = useState<string | null>(null);
   const [installModalOpen, setInstallModalOpen] = useState(false);
   const [driveModalOpen, setDriveModalOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -71,6 +71,8 @@ export default function App() {
   const [isScanningGallery, setIsScanningGallery] = useState(false);
   const [galleryScanNotice, setGalleryScanNotice] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const dragDepthRef = useRef(0);
+  const noticeTimerRef = useRef<number | null>(null);
 
   const { platform, isInstalled, canNativeInstall, triggerNativeInstall } = usePwaInstall();
   const {
@@ -99,25 +101,40 @@ export default function App() {
     },
   });
 
+  const isLanding = tab === 'landing';
   const allScreenshots = useLiveQuery(
-    () => db.screenshots.orderBy('capturedAt').reverse().toArray(),
-    [],
+    () => (isLanding ? [] : db.screenshots.orderBy('capturedAt').reverse().toArray()),
+    [isLanding],
     []
   );
 
   const duplicateClusters = useMemo(
-    () => findDuplicateClusters(allScreenshots),
+    () => (isLanding || indexing.active ? [] : findDuplicateClusters(allScreenshots)),
+    [allScreenshots, isLanding, indexing.active]
+  );
+
+  const favoritesCount = useMemo(
+    () => allScreenshots.filter((s) => s.isFavorite === 1).length,
     [allScreenshots]
   );
 
   const effectiveCollection = tab === 'favorites' ? 'favorites' : activeCollection;
 
   const { results, isSearching, totalCount, searchLatencyMs } = useSearch({
+    screenshots: allScreenshots,
     query,
     mode: searchMode,
     collection: effectiveCollection,
     encodeText,
   });
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (tab !== 'landing' && modelProgress.stage === 'idle') {
@@ -176,7 +193,13 @@ export default function App() {
       );
     } finally {
       setIsScanningGallery(false);
-      window.setTimeout(() => setGalleryScanNotice(null), 5000);
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+      noticeTimerRef.current = window.setTimeout(() => {
+        noticeTimerRef.current = null;
+        setGalleryScanNotice(null);
+      }, 5000);
     }
   }, [ingestFiles, isScanningGallery]);
 
@@ -193,6 +216,7 @@ export default function App() {
   const handleDrop = useCallback(
     async (e: React.DragEvent) => {
       e.preventDefault();
+      dragDepthRef.current = 0;
       setIsDragging(false);
       const files = extractImagesFromDrop(e.dataTransfer);
       if (files.length > 0) {
@@ -205,17 +229,25 @@ export default function App() {
 
   const handleDeleteOne = useCallback(async (id: string) => {
     await deleteScreenshotsByIds([id]);
-    setSelectedScreenshot((prev) => (prev?.id === id ? null : prev));
+    setSelectedScreenshotId((prev) => (prev === id ? null : prev));
   }, []);
 
   const handleCleanDuplicates = useCallback(async (ids: string[]) => {
     await deleteScreenshotsByIds(ids);
   }, []);
 
+  const handleToggleFavorite = useCallback((id: string) => {
+    void toggleFavorite(id);
+  }, []);
+
+  const handleOpenLightbox = useCallback((s: ScreenshotRecord) => {
+    setSelectedScreenshotId(s.id);
+  }, []);
+
   const liveSelectedScreenshot = useMemo(() => {
-    if (!selectedScreenshot) return null;
-    return allScreenshots.find((s) => s.id === selectedScreenshot.id) ?? selectedScreenshot;
-  }, [allScreenshots, selectedScreenshot]);
+    if (!selectedScreenshotId) return null;
+    return allScreenshots.find((s) => s.id === selectedScreenshotId) ?? null;
+  }, [allScreenshots, selectedScreenshotId]);
 
   const handleSelectScanMode = useCallback(
     (enableHd: boolean) => {
@@ -247,9 +279,10 @@ export default function App() {
               window.scrollTo({ top: 0 });
               setTab('timeline');
             }}
-            onLaunchWithQuery={(q) => {
+            onLaunchWithQuery={(q, mode) => {
               window.scrollTo({ top: 0 });
               setQuery(q);
+              if (mode) setSearchMode(mode);
               setTab('timeline');
             }}
             showInstallButton={!isInstalled}
@@ -293,11 +326,21 @@ export default function App() {
   return (
     <div
       className="min-h-screen bg-[#f4efe9] text-[#1c1917] flex flex-col relative overflow-x-hidden pb-20 sm:pb-0"
-      onDragOver={(e) => {
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
-        setIsDragging(true);
+        dragDepthRef.current += 1;
+        if (dragDepthRef.current === 1) setIsDragging(true);
       }}
-      onDragLeave={() => setIsDragging(false)}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+      }}
+      onDragLeave={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setIsDragging(false);
+      }}
       onDrop={handleDrop}
     >
       {/* Full-screen Drag & Drop overlay */}
@@ -471,7 +514,7 @@ export default function App() {
                   id: 'favorites',
                   label: 'Favorites',
                   icon: Heart,
-                  count: allScreenshots.filter((s) => s.isFavorite === 1).length,
+                  count: favoritesCount,
                 },
                 { id: 'collections', label: 'Collections', icon: Layers, count: 6 },
                 {
@@ -637,8 +680,8 @@ export default function App() {
             results={results}
             isSearchActive={isSearchActive}
             totalCount={totalCount}
-            onOpenLightbox={setSelectedScreenshot}
-            onToggleFavorite={(id) => void toggleFavorite(id)}
+            onOpenLightbox={handleOpenLightbox}
+            onToggleFavorite={handleToggleFavorite}
             onDelete={(id) => void handleDeleteOne(id)}
             onPickPhotos={() => void handlePickPhotos()}
             onPickFolder={() => void handlePickFolder()}
@@ -663,7 +706,7 @@ export default function App() {
           <DuplicateStudio
             clusters={duplicateClusters}
             onCleanCluster={(ids) => void handleCleanDuplicates(ids)}
-            onOpenLightbox={setSelectedScreenshot}
+            onOpenLightbox={handleOpenLightbox}
           />
         )}
       </main>
@@ -704,12 +747,12 @@ export default function App() {
         <LightboxModal
           screenshot={liveSelectedScreenshot}
           allScreenshots={allScreenshots}
-          onClose={() => setSelectedScreenshot(null)}
-          onSelect={setSelectedScreenshot}
-          onToggleFavorite={(id) => void toggleFavorite(id)}
+          onClose={() => setSelectedScreenshotId(null)}
+          onSelect={handleOpenLightbox}
+          onToggleFavorite={handleToggleFavorite}
           onDelete={(id) => void handleDeleteOne(id)}
-          onReindex={(item) => void reindexSingle(item)}
-          isReindexing={indexing.active && indexing.currentFilename === liveSelectedScreenshot.filename}
+          onReindex={(item) => reindexSingle(item)}
+          isReindexing={indexing.active && indexing.currentId === liveSelectedScreenshot.id}
           onHdScan={async (item) => {
             await hdScanSingle(item);
           }}

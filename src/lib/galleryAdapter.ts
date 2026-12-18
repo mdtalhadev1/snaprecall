@@ -65,7 +65,7 @@ export async function scanAndroidScreenshots(
  */
 
 const IMAGE_MIME_REGEX = /^image\/(png|jpeg|jpg|webp|bmp|gif)$/i;
-const IMAGE_EXT_REGEX = /\.(png|jpe?g|webp|bmp)$/i;
+const IMAGE_EXT_REGEX = /\.(png|jpe?g|webp|bmp|gif)$/i;
 
 function isSupportedImage(file: File): boolean {
   return IMAGE_MIME_REGEX.test(file.type) || IMAGE_EXT_REGEX.test(file.name);

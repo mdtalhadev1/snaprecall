@@ -36,7 +36,7 @@ function SimilarThumb({
   score: number;
   onClick: () => void;
 }) {
-  const url = useObjectUrl(item.thumbBlob);
+  const url = useObjectUrl(item.thumbBlob, item.id);
   return (
     <button
       type="button"
@@ -63,10 +63,15 @@ export function LightboxModal({
   isReindexing = false,
   onHdScan,
 }: LightboxModalProps) {
-  const displayUrl = useObjectUrl(screenshot.displayBlob);
+  const displayUrl = useObjectUrl(screenshot.displayBlob, `display:${screenshot.id}`);
   const [copied, setCopied] = useState(false);
   const [hdScanning, setHdScanning] = useState(false);
   const [hdError, setHdError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHdError(null);
+    setCopied(false);
+  }, [screenshot.id]);
 
   const currentIndex = useMemo(
     () => allScreenshots.findIndex((s) => s.id === screenshot.id),

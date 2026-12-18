@@ -135,8 +135,11 @@ export function classifyScreenshot(
 
   scored.sort((a, b) => b.score - a.score);
 
+  const hasCategoryEmbeddings = Boolean(
+    embedding && categoryEmbeddings && Object.keys(categoryEmbeddings).length > 0
+  );
   const selected: CollectionSlug[] = [];
-  const threshold = embedding && categoryEmbeddings ? 0.22 : 0.45;
+  const threshold = hasCategoryEmbeddings ? 0.22 : 0.45;
 
   for (const candidate of scored) {
     if (selected.length >= 2) break;
@@ -280,21 +283,27 @@ export function findDuplicateClusters(
     semantic: 1,
   };
 
+  const groupMeta = new Map<
+    number,
+    { bestType: 'exact' | 'perceptual' | 'semantic'; maxSim: number }
+  >();
+  for (const e of edges) {
+    const root = find(e.i);
+    const existing = groupMeta.get(root);
+    if (!existing) {
+      groupMeta.set(root, { bestType: e.meta.matchType, maxSim: e.meta.similarity });
+    } else {
+      if (e.meta.similarity > existing.maxSim) existing.maxSim = e.meta.similarity;
+      if (typePriority[e.meta.matchType] > typePriority[existing.bestType]) {
+        existing.bestType = e.meta.matchType;
+      }
+    }
+  }
+
   for (const [root, indices] of groups.entries()) {
     if (indices.length < 2) continue;
 
-    const indexSet = new Set(indices);
-    let bestType: 'exact' | 'perceptual' | 'semantic' = 'semantic';
-    let maxSim = 0;
-
-    for (const e of edges) {
-      if (indexSet.has(e.i) && indexSet.has(e.j)) {
-        if (e.meta.similarity > maxSim) maxSim = e.meta.similarity;
-        if (typePriority[e.meta.matchType] > typePriority[bestType]) {
-          bestType = e.meta.matchType;
-        }
-      }
-    }
+    const meta = groupMeta.get(root) ?? { bestType: 'semantic' as const, maxSim: 0 };
 
     const members = indices
       .map((idx) => screenshots[idx])
@@ -302,8 +311,8 @@ export function findDuplicateClusters(
 
     clusters.push({
       id: `dup-${root}-${members[0].id.slice(0, 6)}`,
-      matchType: bestType,
-      similarity: Math.round(maxSim * 1000) / 1000,
+      matchType: meta.bestType,
+      similarity: Math.round(meta.maxSim * 1000) / 1000,
       recommendedKeepId: pickRecommendedKeep(members),
       members,
     });

@@ -73,14 +73,7 @@ function loadGisScript(): Promise<void> {
   if (gisLoadPromise) return gisLoadPromise;
 
   gisLoadPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SCRIPT_URL}"]`);
-    if (existing) {
-      existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('Failed to load Google Sign-In')), {
-        once: true,
-      });
-      return;
-    }
+    document.querySelector<HTMLScriptElement>(`script[src="${GIS_SCRIPT_URL}"]`)?.remove();
 
     const script = document.createElement('script');
     script.src = GIS_SCRIPT_URL;
@@ -386,7 +379,7 @@ export async function syncWithGoogleDrive(
         ocrText: meta.ocrText ?? '',
         embedding: meta.embedding ? new Float32Array(meta.embedding) : undefined,
         collections: meta.collections ?? [],
-        status: 'indexed',
+        status: meta.embedding || meta.ocrText ? 'indexed' : 'pending',
         isFavorite: meta.isFavorite ?? 0,
       };
 

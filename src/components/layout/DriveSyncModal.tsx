@@ -46,15 +46,17 @@ export function DriveSyncModal({
   onToggleHdOcr,
 }: DriveSyncModalProps) {
   const [customKey, setCustomKey] = useState(() => getGeminiApiKey());
+  const [savedKeyConfigured, setSavedKeyConfigured] = useState(() => isHdScanConfigured());
   const [keySaved, setKeySaved] = useState(false);
 
   if (!open) return null;
 
   const hasEnvGeminiKey = Boolean((import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim());
-  const hdReady = isHdScanConfigured() || customKey.trim().length > 0;
+  const hdReady = hasEnvGeminiKey || savedKeyConfigured;
 
   const handleSaveKey = () => {
     setCustomGeminiApiKey(customKey);
+    setSavedKeyConfigured(isHdScanConfigured());
     setKeySaved(true);
     window.setTimeout(() => setKeySaved(false), 1800);
   };
