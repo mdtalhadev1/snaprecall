@@ -125,7 +125,7 @@ export async function generateWebPBlobs(bitmap: ImageBitmap): Promise<{
 
   const [thumbBlob, displayBlob] = await Promise.all([
     renderScaled(420, 0.8),
-    renderScaled(2048, 0.92),
+    renderScaled(1600, 0.88),
   ]);
 
   return { width, height, thumbBlob, displayBlob };
@@ -133,22 +133,22 @@ export async function generateWebPBlobs(bitmap: ImageBitmap): Promise<{
 
 /**
  * Full Top-to-Bottom OCR Preprocessor (100% On-Device Canvas) — benchmark-tuned.
- * Measured on a real low-res Instagram cheatsheet screenshot: this pipeline found
- * ~4x more readable text than raw input and >10x more than heavy contrast stretching.
  *
- * 1. Upscale so tiny text reaches Tesseract's sweet spot (target ~2200px wide, max 4x, ~10MP cap).
+ * 1. Upscale tiny text up to 2x (target ~1280px wide, 1.8MP cap) for fast Tesseract WASM speed.
  * 2. Grayscale only — NO contrast stretching / binarization (Tesseract's own Otsu does it better).
- * 3. Invert only genuinely dark horizontal bands (dark mode, black banners, app footers).
- * 4. Mild unsharp mask to recover edges lost to JPEG blur + upscaling.
+ * 3. Invert only genuinely dark horizontal bands (< 110 avg luminance).
+ * 4. Mild unsharp mask only when upscaled (scale > 1.05) to recover edges without wasting CPU on native-res images.
  */
 export async function preprocessForOcr(bitmap: ImageBitmap): Promise<Blob> {
-  const TARGET_WIDTH = 2200;
-  const MAX_SCALE = 4;
-  const MAX_PIXELS = 10_000_000;
+  const TARGET_WIDTH = 1280;
+  const MAX_SCALE = 2;
+  const MAX_PIXELS = 1_800_000;
 
-  let scale = Math.min(MAX_SCALE, Math.max(1, TARGET_WIDTH / Math.max(1, bitmap.width)));
   const pixelScale = Math.sqrt(MAX_PIXELS / Math.max(1, bitmap.width * bitmap.height));
-  scale = Math.max(1, Math.min(scale, pixelScale));
+  const scale = Math.min(
+    Math.min(MAX_SCALE, Math.max(1, TARGET_WIDTH / Math.max(1, bitmap.width))),
+    pixelScale
+  );
 
   const w = Math.max(1, Math.round(bitmap.width * scale));
   const h = Math.max(1, Math.round(bitmap.height * scale));
@@ -183,34 +183,53 @@ export async function preprocessForOcr(bitmap: ImageBitmap): Promise<Blob> {
         n++;
       }
     }
-    if (sum / Math.max(1, n) < 100) {
+    if (sum / Math.max(1, n) < 110) {
       for (let p = y0 * w, end = y1 * w; p < end; p++) gray[p] = 255 - gray[p];
     }
   }
 
-  // Step 3: Mild unsharp mask (3x3 box blur, amount 0.8)
-  const AMOUNT = 0.8;
-  for (let y = 0; y < h; y++) {
-    const yUp = y > 0 ? y - 1 : y;
-    const yDn = y < h - 1 ? y + 1 : y;
-    for (let x = 0; x < w; x++) {
-      const xL = x > 0 ? x - 1 : x;
-      const xR = x < w - 1 ? x + 1 : x;
-      const blur =
-        (gray[yUp * w + xL] + gray[yUp * w + x] + gray[yUp * w + xR] +
-          gray[y * w + xL] + gray[y * w + x] + gray[y * w + xR] +
-          gray[yDn * w + xL] + gray[yDn * w + x] + gray[yDn * w + xR]) / 9;
-      const v = gray[y * w + x];
-      const out = Math.max(0, Math.min(255, Math.round(v + AMOUNT * (v - blur))));
-      const idx = (y * w + x) * 4;
-      data[idx] = out;
-      data[idx + 1] = out;
-      data[idx + 2] = out;
+  // Step 3: Mild unsharp mask only when upscaled; otherwise copy grayscale directly
+  if (scale > 1.05) {
+    const AMOUNT = 0.8;
+    for (let y = 0; y < h; y++) {
+      const rowUp = (y > 0 ? y - 1 : y) * w;
+      const row = y * w;
+      const rowDn = (y < h - 1 ? y + 1 : y) * w;
+      for (let x = 0; x < w; x++) {
+        const xL = x > 0 ? x - 1 : x;
+        const xR = x < w - 1 ? x + 1 : x;
+        const blur =
+          (gray[rowUp + xL] +
+            gray[rowUp + x] +
+            gray[rowUp + xR] +
+            gray[row + xL] +
+            gray[row + x] +
+            gray[row + xR] +
+            gray[rowDn + xL] +
+            gray[rowDn + x] +
+            gray[rowDn + xR]) /
+          9;
+        const v = gray[row + x];
+        let out = (v + AMOUNT * (v - blur) + 0.5) | 0;
+        if (out < 0) out = 0;
+        else if (out > 255) out = 255;
+        const idx = (row + x) * 4;
+        data[idx] = out;
+        data[idx + 1] = out;
+        data[idx + 2] = out;
+      }
+    }
+  } else {
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      const out = gray[p];
+      data[i] = out;
+      data[i + 1] = out;
+      data[i + 2] = out;
     }
   }
 
   ctx.putImageData(imgData, 0, 0);
-  return canvasToBlob(canvas, 'image/png', 1.0);
+  return canvasToBlob(canvas, 'image/jpeg', 0.92);
 }
 
 export interface PreprocessedScreenshot {
@@ -221,18 +240,20 @@ export interface PreprocessedScreenshot {
   height: number;
   thumbBlob: Blob;
   displayBlob: Blob;
-  ocrBlob: Blob;
 }
 
-export async function preprocessImageFile(file: File): Promise<PreprocessedScreenshot> {
-  const [sha256, bitmap] = await Promise.all([computeSha256(file), createImageBitmap(file)]);
+export async function preprocessImageFile(
+  file: File,
+  precomputedSha256?: string
+): Promise<PreprocessedScreenshot> {
+  const [sha256, bitmap] = await Promise.all([
+    precomputedSha256 ? Promise.resolve(precomputedSha256) : computeSha256(file),
+    createImageBitmap(file),
+  ]);
   try {
     const dhash = computeDHash(bitmap);
     const dominantColor = extractDominantColor(bitmap);
-    const [{ width, height, thumbBlob, displayBlob }, ocrBlob] = await Promise.all([
-      generateWebPBlobs(bitmap),
-      preprocessForOcr(bitmap),
-    ]);
+    const { width, height, thumbBlob, displayBlob } = await generateWebPBlobs(bitmap);
 
     return {
       sha256,
@@ -242,7 +263,6 @@ export async function preprocessImageFile(file: File): Promise<PreprocessedScree
       height,
       thumbBlob,
       displayBlob,
-      ocrBlob,
     };
   } finally {
     bitmap.close();

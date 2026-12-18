@@ -18,18 +18,16 @@ interface TimelineViewProps {
   isLoadingDemo: boolean;
 }
 
-function getDateGroupLabel(timestamp: number): string {
-  const now = new Date();
-  const date = new Date(timestamp);
-
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const startOfYesterday = startOfToday - 24 * 3600 * 1000;
-  const startOfWeek = startOfToday - 7 * 24 * 3600 * 1000;
-
+function getDateGroupLabel(
+  timestamp: number,
+  startOfToday: number,
+  startOfYesterday: number,
+  startOfWeek: number
+): string {
   if (timestamp >= startOfToday) return 'Today';
   if (timestamp >= startOfYesterday) return 'Yesterday';
   if (timestamp >= startOfWeek) return 'This Week';
-  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return new Date(timestamp).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
 
 export function TimelineView({
@@ -51,9 +49,19 @@ export function TimelineView({
       return [{ label: `Top Matches (${results.length})`, items: results }];
     }
 
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfYesterday = startOfToday - 24 * 3600 * 1000;
+    const startOfWeek = startOfToday - 7 * 24 * 3600 * 1000;
+
     const map = new Map<string, SearchResult[]>();
     for (const item of results) {
-      const label = getDateGroupLabel(item.screenshot.capturedAt);
+      const label = getDateGroupLabel(
+        item.screenshot.capturedAt,
+        startOfToday,
+        startOfYesterday,
+        startOfWeek
+      );
       const list = map.get(label);
       if (list) list.push(item);
       else map.set(label, [item]);

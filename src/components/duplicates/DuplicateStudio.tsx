@@ -17,7 +17,7 @@ function DuplicateMemberTile({
   isKeep: boolean;
   onOpen: () => void;
 }) {
-  const url = useObjectUrl(item.thumbBlob);
+  const url = useObjectUrl(item.thumbBlob, item.id);
   return (
     <div
       onClick={onOpen}

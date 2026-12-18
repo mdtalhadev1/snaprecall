@@ -15,18 +15,25 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useVoiceSearch } from '../../hooks/useVoiceSearch';
+import type { SearchMode } from '../../types/screenshot';
 import { ScanModeSwitch } from '../layout/ScanModeSwitch';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface Landing3DProps {
   onLaunch: () => void;
-  onLaunchWithQuery: (query: string) => void;
+  onLaunchWithQuery: (query: string, mode?: SearchMode) => void;
   onOpenInstall?: () => void;
   showInstallButton?: boolean;
   hdScanEnabled?: boolean;
   onChangeScanMode?: (hdEnabled: boolean) => void;
 }
+
+const HERO_MODE_MAP: Record<'Hybrid' | 'Visual' | 'OCR', SearchMode> = {
+  Hybrid: 'hybrid',
+  Visual: 'visual',
+  OCR: 'text',
+};
 
 export default function Landing3D({
   onLaunch,
@@ -38,9 +45,12 @@ export default function Landing3D({
 }: Landing3DProps) {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const heroVisualRef = useRef<HTMLDivElement | null>(null);
+  const rotateXToRef = useRef<((val: number) => void) | null>(null);
+  const rotateYToRef = useRef<((val: number) => void) | null>(null);
 
   const [heroSearch, setHeroSearch] = useState('');
   const [heroMode, setHeroMode] = useState<'Hybrid' | 'Visual' | 'OCR'>('Hybrid');
+  const mappedHeroMode = HERO_MODE_MAP[heroMode];
 
   const {
     isSupported: isHeroVoiceSupported,
@@ -50,13 +60,25 @@ export default function Landing3D({
     onTranscript: (spoken, isFinal) => {
       setHeroSearch(spoken);
       if (isFinal && spoken.trim()) {
-        onLaunchWithQuery(spoken.trim());
+        onLaunchWithQuery(spoken.trim(), HERO_MODE_MAP[heroMode]);
       }
     },
   });
 
   useEffect(() => {
     const ctx = gsap.context(() => {
+      if (heroVisualRef.current) {
+        gsap.set(heroVisualRef.current, { transformPerspective: 1200 });
+        rotateYToRef.current = gsap.quickTo(heroVisualRef.current, 'rotateY', {
+          duration: 0.5,
+          ease: 'power2.out',
+        });
+        rotateXToRef.current = gsap.quickTo(heroVisualRef.current, 'rotateX', {
+          duration: 0.5,
+          ease: 'power2.out',
+        });
+      }
+
       gsap.from('.avela-enter', {
         y: 20,
         opacity: 0,
@@ -80,31 +102,25 @@ export default function Landing3D({
       });
     }, pageRef);
 
-    return () => ctx.revert();
+    return () => {
+      rotateXToRef.current = null;
+      rotateYToRef.current = null;
+      ctx.revert();
+    };
   }, []);
 
   const handleHeroTilt = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!heroVisualRef.current) return;
+    if (!rotateXToRef.current || !rotateYToRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    gsap.to(heroVisualRef.current, {
-      rotateY: nx * 8,
-      rotateX: -ny * 6,
-      duration: 0.5,
-      ease: 'power2.out',
-      transformPerspective: 1200,
-    });
+    rotateYToRef.current(nx * 8);
+    rotateXToRef.current(-ny * 6);
   };
 
   const handleHeroTiltReset = () => {
-    if (!heroVisualRef.current) return;
-    gsap.to(heroVisualRef.current, {
-      rotateY: 0,
-      rotateX: 0,
-      duration: 0.65,
-      ease: 'power3.out',
-    });
+    rotateYToRef.current?.(0);
+    rotateXToRef.current?.(0);
   };
 
   return (
@@ -319,7 +335,7 @@ export default function Landing3D({
                   value={heroSearch}
                   onChange={(e) => setHeroSearch(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') onLaunchWithQuery(heroSearch);
+                    if (e.key === 'Enter') onLaunchWithQuery(heroSearch, mappedHeroMode);
                   }}
                   placeholder={
                     isHeroListening ? 'Listening… speak now' : 'Type or speak what you remember...'
@@ -359,7 +375,7 @@ export default function Landing3D({
               </div>
               <button
                 type="button"
-                onClick={() => onLaunchWithQuery(heroSearch)}
+                onClick={() => onLaunchWithQuery(heroSearch, mappedHeroMode)}
                 className="w-full py-2.5 px-4 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-[12.5px] font-medium flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <span>Find Screenshot</span>

@@ -9,8 +9,8 @@ interface CollectionsViewProps {
   onSelectCollection: (slug: CollectionSlug) => void;
 }
 
-function CoverThumb({ blob }: { blob?: Blob }) {
-  const url = useObjectUrl(blob);
+function CoverThumb({ blob, coverId }: { blob?: Blob; coverId?: string }) {
+  const url = useObjectUrl(blob, coverId);
   if (!url) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-[#faf8f5] text-zinc-300">
@@ -25,7 +25,7 @@ export function CollectionsView({ screenshots, onSelectCollection }: Collections
   const cards = useMemo(() => {
     return COLLECTION_LIST.map((meta) => {
       const items = screenshots.filter((s) => s.collections.includes(meta.slug));
-      return { meta, count: items.length, cover: items[0]?.thumbBlob };
+      return { meta, count: items.length, cover: items[0]?.thumbBlob, coverId: items[0]?.id };
     });
   }, [screenshots]);
 
@@ -41,7 +41,7 @@ export function CollectionsView({ screenshots, onSelectCollection }: Collections
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {cards.map(({ meta, count, cover }) => (
+        {cards.map(({ meta, count, cover, coverId }) => (
           <button
             key={meta.slug}
             type="button"
@@ -49,7 +49,7 @@ export function CollectionsView({ screenshots, onSelectCollection }: Collections
             className="text-left rounded-[24px] overflow-hidden bg-white border border-[#e5dcd2] hover:border-[#ea580c]/60 hover:shadow-[0_18px_40px_-18px_rgba(234,88,12,0.18)] transition group cursor-pointer flex flex-col"
           >
             <div className="aspect-[16/9] bg-[#faf8f5] overflow-hidden relative flex items-center justify-center">
-              <CoverThumb blob={cover} />
+              <CoverThumb blob={cover} coverId={coverId} />
               <span
                 className={`absolute top-3 right-3 text-xs px-2.5 py-0.5 rounded-full border font-semibold backdrop-blur bg-white/90 ${meta.accentClass}`}
               >

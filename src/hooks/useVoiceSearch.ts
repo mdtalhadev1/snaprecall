@@ -9,7 +9,7 @@ interface SpeechRecognitionEventLike {
     length: number;
     [index: number]: {
       isFinal: boolean;
-      0: SpeechRecognitionResultItem;
+      0?: SpeechRecognitionResultItem;
     };
   };
 }
@@ -24,6 +24,7 @@ interface SpeechRecognitionLike {
   onresult: ((e: SpeechRecognitionEventLike) => void) | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
 }
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
@@ -36,6 +37,13 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   };
   return win.SpeechRecognition || win.webkitSpeechRecognition || null;
 }
+
+const VOICE_ERROR_MESSAGES: Record<string, string> = {
+  'not-allowed': 'Microphone permission denied. Allow mic in browser settings.',
+  'service-not-allowed': 'Microphone permission denied. Allow mic in browser settings.',
+  'audio-capture': 'No microphone detected on this device.',
+  network: 'Voice API blocked (Brave disables Web Speech). Works in Chrome, Edge & Android.',
+};
 
 export interface UseVoiceSearchOptions {
   onTranscript: (text: string, isFinal: boolean) => void;
@@ -50,91 +58,130 @@ export function useVoiceSearch({ onTranscript, lang = 'en-US' }: UseVoiceSearchO
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const errorTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
   const onTranscriptRef = useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
 
   const isSupported = Boolean(getSpeechRecognitionCtor());
 
-  useEffect(() => {
-    return () => {
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        // Ignore stop errors on unmount
-      }
-    };
+  const clearErrorTimer = useCallback(() => {
+    if (errorTimerRef.current !== null) {
+      window.clearTimeout(errorTimerRef.current);
+      errorTimerRef.current = null;
+    }
   }, []);
+
+  const showError = useCallback(
+    (msg: string | null) => {
+      clearErrorTimer();
+      setError(msg);
+      if (msg) {
+        errorTimerRef.current = window.setTimeout(() => {
+          errorTimerRef.current = null;
+          if (mountedRef.current) setError(null);
+        }, 5500);
+      }
+    },
+    [clearErrorTimer]
+  );
+
+  const teardownRecognition = useCallback((useAbort: boolean) => {
+    const rec = recognitionRef.current;
+    if (!rec) return;
+    recognitionRef.current = null;
+    rec.onstart = null;
+    rec.onresult = null;
+    rec.onerror = null;
+    rec.onend = null;
+    try {
+      if (useAbort && rec.abort) rec.abort();
+      else rec.stop();
+    } catch {
+      // Ignore stop/abort errors on teardown
+    }
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearErrorTimer();
+      teardownRecognition(true);
+    };
+  }, [clearErrorTimer, teardownRecognition]);
 
   const stopListening = useCallback(() => {
-    try {
-      recognitionRef.current?.stop();
-    } catch {
-      // Ignore
-    }
+    teardownRecognition(false);
     setIsListening(false);
-  }, []);
+  }, [teardownRecognition]);
 
   const toggleListening = useCallback(() => {
-    if (isListening) {
+    if (isListening || recognitionRef.current) {
       stopListening();
       return;
     }
 
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
-      setError('Voice search is supported in Chrome, Edge, and Safari.');
+      showError('Voice search is supported in Chrome, Edge, and Safari.');
       return;
     }
 
-    setError(null);
+    showError(null);
     const recognition = new Ctor();
     recognition.lang = lang;
     recognition.continuous = false;
     recognition.interimResults = true;
+    recognitionRef.current = recognition;
 
     recognition.onstart = () => {
+      if (!mountedRef.current || recognitionRef.current !== recognition) return;
       setIsListening(true);
     };
 
     recognition.onresult = (event) => {
-      let fullText = '';
+      if (!mountedRef.current || recognitionRef.current !== recognition) return;
+      const parts: string[] = [];
       let isFinal = false;
       for (let i = 0; i < event.results.length; i++) {
-        fullText += event.results[i][0].transcript;
-        if (event.results[i].isFinal) isFinal = true;
+        const result = event.results[i];
+        const text = result?.[0]?.transcript?.trim();
+        if (text) parts.push(text);
+        if (result?.isFinal) isFinal = true;
       }
-      onTranscriptRef.current(fullText.trim(), isFinal);
+      const combined = parts.join(' ');
+      if (combined) {
+        onTranscriptRef.current(combined, isFinal);
+      }
     };
 
     recognition.onerror = (e) => {
-      let msg: string | null = null;
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        msg = 'Microphone permission denied. Allow mic in browser settings.';
-      } else if (e.error === 'audio-capture') {
-        msg = 'No microphone detected on this device.';
-      } else if (e.error === 'network') {
-        msg = 'Voice API blocked (Brave disables Web Speech). Works in Chrome, Edge & Android.';
-      } else if (e.error !== 'aborted' && e.error !== 'no-speech') {
-        msg = `Voice error (${e.error ?? 'unknown'}). Try Chrome or Edge.`;
+      if (!mountedRef.current || recognitionRef.current !== recognition) return;
+      const code = e.error ?? 'unknown';
+      if (code !== 'aborted' && code !== 'no-speech') {
+        const msg =
+          VOICE_ERROR_MESSAGES[code] ?? `Voice error (${code}). Try Chrome or Edge.`;
+        showError(msg);
       }
-      if (msg) {
-        setError(msg);
-        window.setTimeout(() => setError(null), 5500);
-      }
+      recognitionRef.current = null;
       setIsListening(false);
     };
 
     recognition.onend = () => {
+      if (!mountedRef.current || recognitionRef.current !== recognition) return;
+      recognitionRef.current = null;
       setIsListening(false);
     };
 
-    recognitionRef.current = recognition;
     try {
       recognition.start();
     } catch {
+      teardownRecognition(true);
       setIsListening(false);
+      showError('Could not start microphone. Please try again.');
     }
-  }, [isListening, lang, stopListening]);
+  }, [isListening, lang, showError, stopListening, teardownRecognition]);
 
   return {
     isSupported,

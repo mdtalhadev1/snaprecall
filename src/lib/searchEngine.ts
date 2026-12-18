@@ -45,7 +45,6 @@ const ROMAN_URDU_STOPWORDS = new Set([
   'the',
   'hai',
   'hain',
-  'tha',
   'ek',
   'aik',
   'please',
@@ -61,6 +60,23 @@ const ROMAN_URDU_STOPWORDS = new Set([
 
 const ENTITY_HINT_REGEX =
   /\b(\d{2,}|rs\.?|pkr|jazzcash|easypaisa|sadapay|nayapay|tid|iban|typeerror|syntaxerror|referenceerror|err_|404|500|localhost|deadline|hackathon)\b/i;
+
+const OCR_GLUE_WORDS = new Set([
+  'the',
+  'and',
+  'with',
+  'for',
+  'that',
+  'this',
+  'from',
+  'are',
+  'was',
+  'were',
+  'you',
+  'your',
+  'have',
+  'has',
+]);
 
 export function cleanQuery(raw: string): string {
   const normalized = raw
@@ -87,38 +103,50 @@ export function tokenize(text: string): string[] {
 }
 
 /**
- * Fast Levenshtein distance capped at maxDist (returns maxDist + 1 if exceeded).
- * Used to catch small OCR typos like "jazzcesh" -> "jazzcash" or "25o0" -> "2500".
+ * Zero-allocation edit distance <= 1 check.
+ * Catches small OCR typos like "jazzcesh" -> "jazzcash" or "25o0" -> "2500".
  */
-function boundedLevenshtein(a: string, b: string, maxDist = 1): number {
+function isWithinEditDistance1(a: string, b: string): boolean {
+  if (a === b) return true;
   const lenA = a.length;
   const lenB = b.length;
-  if (Math.abs(lenA - lenB) > maxDist) return maxDist + 1;
-  if (a === b) return 0;
+  if (Math.abs(lenA - lenB) > 1) return false;
 
-  let prev = new Array<number>(lenB + 1);
-  let curr = new Array<number>(lenB + 1);
-  for (let j = 0; j <= lenB; j++) prev[j] = j;
-
-  for (let i = 1; i <= lenA; i++) {
-    curr[0] = i;
-    let rowMin = curr[0];
-    const chA = a.charCodeAt(i - 1);
-
-    for (let j = 1; j <= lenB; j++) {
-      const cost = chA === b.charCodeAt(j - 1) ? 0 : 1;
-      const val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
-      curr[j] = val;
-      if (val < rowMin) rowMin = val;
+  if (lenA === lenB) {
+    let diffs = 0;
+    for (let i = 0; i < lenA; i++) {
+      if (a.charCodeAt(i) !== b.charCodeAt(i) && ++diffs > 1) return false;
     }
-
-    if (rowMin > maxDist) return maxDist + 1;
-    const tmp = prev;
-    prev = curr;
-    curr = tmp;
+    return true;
   }
 
-  return prev[lenB];
+  const shorter = lenA < lenB ? a : b;
+  const longer = lenA < lenB ? b : a;
+  let i = 0;
+  let j = 0;
+  let skipped = false;
+  while (i < shorter.length && j < longer.length) {
+    if (shorter.charCodeAt(i) === longer.charCodeAt(j)) {
+      i++;
+      j++;
+    } else {
+      if (skipped) return false;
+      skipped = true;
+      j++;
+    }
+  }
+  return true;
+}
+
+const docTokensCache = new WeakMap<ScreenshotRecord, string[]>();
+
+function getDocTokens(s: ScreenshotRecord): string[] {
+  let tokens = docTokensCache.get(s);
+  if (!tokens) {
+    tokens = tokenize(`${s.ocrText || ''} ${s.filename || ''}`);
+    docTokensCache.set(s, tokens);
+  }
+  return tokens;
 }
 
 /**
@@ -202,16 +230,17 @@ function scoreOcrCandidates(
   const results = new Map<string, OcrScoreEntry>();
   if (queryTokens.length === 0 || screenshots.length === 0) return results;
 
-  const docTokenLists: string[][] = screenshots.map((s) =>
-    tokenize(`${s.ocrText || ''} ${s.filename || ''}`)
-  );
+  const nonGlue = queryTokens.filter((t) => !OCR_GLUE_WORDS.has(t));
+  const effectiveTokens = nonGlue.length > 0 ? nonGlue : queryTokens;
+
+  const docTokenLists: string[][] = screenshots.map(getDocTokens);
 
   const avgDocLen =
     docTokenLists.reduce((sum, list) => sum + list.length, 0) / Math.max(1, screenshots.length);
 
   // Document frequency for IDF weighting
   const df = new Map<string, number>();
-  for (const qToken of queryTokens) {
+  for (const qToken of effectiveTokens) {
     let count = 0;
     for (const docTokens of docTokenLists) {
       if (docTokens.some((dt) => dt === qToken || dt.startsWith(qToken))) {
@@ -232,7 +261,7 @@ function scoreOcrCandidates(
     let totalScore = 0;
     let matchedTokens = 0;
 
-    for (const qToken of queryTokens) {
+    for (const qToken of effectiveTokens) {
       const isNumericQuery = /^\d+$/.test(qToken);
       let tf = 0;
 
@@ -246,7 +275,7 @@ function scoreOcrCandidates(
             tf += 0.9;
           }
         } else if (qToken.length >= 4 && Math.abs(dToken.length - qToken.length) <= 1) {
-          if (boundedLevenshtein(qToken, dToken, 1) <= 1) {
+          if (isWithinEditDistance1(qToken, dToken)) {
             tf += 0.7;
           }
         }
@@ -264,13 +293,13 @@ function scoreOcrCandidates(
 
     if (totalScore > 0) {
       // Bonus when multiple query terms match in the same screenshot
-      const coverageBoost = 1 + (matchedTokens / queryTokens.length) * 0.6;
+      const coverageBoost = 1 + (matchedTokens / effectiveTokens.length) * 0.6;
       const finalRaw = totalScore * coverageBoost;
       results.set(screenshots[i].id, {
         screenshot: screenshots[i],
         rawScore: finalRaw,
         matchedTokens,
-        snippet: extractOcrSnippet(screenshots[i].ocrText, queryTokens),
+        snippet: extractOcrSnippet(screenshots[i].ocrText, effectiveTokens),
       });
     }
   }
@@ -298,7 +327,7 @@ export function hybridSearch(
     mode = 'hybrid',
     collection = 'all',
     limit = 60,
-    minVisualScore = 0.17,
+    minVisualScore = 0.24,
   } = options;
 
   // 1. Pre-filter by collection / favorites
@@ -310,7 +339,7 @@ export function hybridSearch(
 
   const cleaned = cleanQuery(rawQuery);
   if (!cleaned) {
-    return pool.slice(0, limit).map((screenshot) => ({
+    return pool.map((screenshot) => ({
       screenshot,
       score: 1,
       visualScore: 0,
@@ -322,7 +351,7 @@ export function hybridSearch(
   const queryTokens = tokenize(cleaned);
   const hasEntityOrNumberHint = ENTITY_HINT_REGEX.test(cleaned);
 
-  // 2A. Visual Ranking (CLIP Cosine Similarity)
+  // 2A. Visual Ranking (CLIP Cosine Similarity) — keep only high-confidence & near-top matches
   const visualList: Array<{ id: string; score: number }> = [];
   const visualMap = new Map<string, number>();
 
@@ -338,23 +367,47 @@ export function hybridSearch(
     visualList.sort((a, b) => b.score - a.score);
   }
 
+  const topVisualScore = visualList.length > 0 ? visualList[0].score : 0;
+  const visualCutoff = Math.max(minVisualScore, topVisualScore - 0.035);
+  const prunedVisualList = visualList.filter((item) => item.score >= visualCutoff);
   const visualRankMap = new Map<string, number>();
-  visualList.forEach((item, idx) => visualRankMap.set(item.id, idx + 1));
+  prunedVisualList.forEach((item, idx) => visualRankMap.set(item.id, idx + 1));
 
-  // 2B. OCR Ranking (Fuzzy BM25)
+  // 2B. OCR Ranking (Fuzzy BM25) — prune weak partial hits when a strong match exists
   const ocrMap =
     mode === 'hybrid' || mode === 'text' ? scoreOcrCandidates(queryTokens, pool) : new Map<string, OcrScoreEntry>();
 
   const ocrList = Array.from(ocrMap.values()).sort((a, b) => b.rawScore - a.rawScore);
   const maxOcrRaw = ocrList.length > 0 ? ocrList[0].rawScore : 1;
+  const prunedOcrList = ocrList.filter(
+    (item) => ocrList.length <= 1 || item.rawScore / maxOcrRaw >= 0.35
+  );
   const ocrRankMap = new Map<string, number>();
-  ocrList.forEach((item, idx) => ocrRankMap.set(item.screenshot.id, idx + 1));
+  prunedOcrList.forEach((item, idx) => ocrRankMap.set(item.screenshot.id, idx + 1));
 
   // 3. Adaptive Reciprocal Rank Fusion (RRF)
   const RRF_K = 60;
   const candidateIds = new Set<string>();
-  visualList.forEach((v) => candidateIds.add(v.id));
-  ocrList.forEach((o) => candidateIds.add(o.screenshot.id));
+  if (mode === 'visual') {
+    prunedVisualList.forEach((v) => candidateIds.add(v.id));
+  } else if (mode === 'text') {
+    prunedOcrList.forEach((o) => candidateIds.add(o.screenshot.id));
+  } else {
+    prunedOcrList.forEach((o) => candidateIds.add(o.screenshot.id));
+    if (prunedOcrList.length === 0) {
+      prunedVisualList.forEach((v) => candidateIds.add(v.id));
+    } else {
+      const hybridVisualFloor = Math.max(
+        hasEntityOrNumberHint ? 0.29 : 0.26,
+        topVisualScore - 0.015
+      );
+      for (const v of prunedVisualList) {
+        if (ocrRankMap.has(v.id) || v.score >= hybridVisualFloor) {
+          candidateIds.add(v.id);
+        }
+      }
+    }
+  }
 
   const byId = new Map(pool.map((s) => [s.id, s]));
   const fused: SearchResult[] = [];
@@ -366,7 +419,7 @@ export function hybridSearch(
     const vRank = visualRankMap.get(id);
     const oRank = ocrRankMap.get(id);
     const vScore = visualMap.get(id) ?? 0;
-    const ocrEntry = ocrMap.get(id);
+    const ocrEntry = oRank !== undefined ? ocrMap.get(id) : undefined;
     const normalizedOcr = ocrEntry ? Math.min(1, ocrEntry.rawScore / Math.max(0.01, maxOcrRaw)) : 0;
 
     let finalScore = 0;

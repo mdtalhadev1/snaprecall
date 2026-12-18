@@ -26,6 +26,7 @@ type WorkerDevice = 'webgpu' | 'wasm';
 
 interface TensorLike {
   data: Float32Array | ArrayLike<number>;
+  dims?: number[];
 }
 
 let ocrWorker: TesseractWorker | null = null;
@@ -35,9 +36,30 @@ let visionModel: Awaited<ReturnType<typeof CLIPVisionModelWithProjection.from_pr
 let textModel: Awaited<ReturnType<typeof CLIPTextModelWithProjection.from_pretrained>> | null = null;
 let categoryEmbeddings: Partial<Record<CollectionSlug, Float32Array>> = {};
 let activeDevice: WorkerDevice = 'wasm';
-let isInitializing = false;
+let initPromise: Promise<void> | null = null;
 let isClipReady = false;
 let ocrReadyPromise: Promise<void> | null = null;
+
+async function ensureOcrWorker(): Promise<void> {
+  if (ocrWorker) return;
+  if (!ocrReadyPromise) {
+    ocrReadyPromise = createWorker('eng')
+      .then(async (worker) => {
+        // Keep column spacing while skipping unused hOCR/TSV serialization
+        await worker.setParameters({
+          preserve_interword_spaces: '1',
+          tessjs_create_hocr: '0',
+          tessjs_create_tsv: '0',
+        });
+        ocrWorker = worker;
+      })
+      .catch((err) => {
+        ocrReadyPromise = null;
+        throw err;
+      });
+  }
+  await ocrReadyPromise;
+}
 
 function l2Normalize(vec: ArrayLike<number>): Float32Array {
   const out = new Float32Array(vec.length);
@@ -89,133 +111,166 @@ async function encodeImageVector(blob: Blob): Promise<Float32Array | undefined> 
 }
 
 async function initModels(): Promise<void> {
-  if (isClipReady || isInitializing) {
-    if (isClipReady) {
-      self.postMessage({
-        type: 'MODEL_PROGRESS',
-        payload: {
-          stage: 'ready',
-          clipProgress: 100,
-          ocrReady: Boolean(ocrWorker),
-          device: activeDevice,
-        },
-      });
-    }
-    return;
-  }
-
-  isInitializing = true;
-
-  try {
-    // Stage 1: Fast OCR Worker (~5 MB)
-    self.postMessage({
-      type: 'MODEL_PROGRESS',
-      payload: {
-        stage: 'loading-ocr',
-        clipProgress: 0,
-        ocrReady: false,
-        device: 'unknown',
-      },
-    });
-
-    if (!ocrWorker) {
-      if (!ocrReadyPromise) {
-        ocrReadyPromise = createWorker('eng').then(async (worker) => {
-          // Keep column spacing in multi-column screenshots (tables, cheatsheets)
-          await worker.setParameters({ preserve_interword_spaces: '1' });
-          ocrWorker = worker;
-        });
-      }
-      await ocrReadyPromise;
-    }
-
-    activeDevice = await detectDevice();
-
-    self.postMessage({
-      type: 'MODEL_PROGRESS',
-      payload: {
-        stage: 'loading-clip',
-        clipProgress: 5,
-        ocrReady: true,
-        device: activeDevice,
-      },
-    });
-
-    // Track per-file download progress for smooth 0..100% progress bar
-    const fileProgress = new Map<string, number>();
-    const onProgress = (info: { status?: string; file?: string; progress?: number }) => {
-      if (info.file && typeof info.progress === 'number') {
-        fileProgress.set(info.file, info.progress);
-        const values = Array.from(fileProgress.values());
-        const avg = values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
-        const pct = Math.min(98, Math.max(5, Math.round(avg)));
-        self.postMessage({
-          type: 'MODEL_PROGRESS',
-          payload: {
-            stage: 'loading-clip',
-            clipProgress: pct,
-            ocrReady: true,
-            device: activeDevice,
-          },
-        });
-      }
-    };
-
-    const loadClipOnDevice = async (device: WorkerDevice) => {
-      const opts = { dtype: 'q8' as const, device, progress_callback: onProgress };
-      tokenizer = await AutoTokenizer.from_pretrained(CLIP_MODEL_ID);
-      processor = await AutoProcessor.from_pretrained(CLIP_MODEL_ID);
-      visionModel = await CLIPVisionModelWithProjection.from_pretrained(CLIP_MODEL_ID, opts);
-      textModel = await CLIPTextModelWithProjection.from_pretrained(CLIP_MODEL_ID, opts);
-    };
-
-    try {
-      await loadClipOnDevice(activeDevice);
-    } catch {
-      // Automatic fallback from WebGPU to WASM if adapter fails on a specific browser/GPU
-      if (activeDevice === 'webgpu') {
-        activeDevice = 'wasm';
-        await loadClipOnDevice('wasm');
-      } else {
-        throw new Error('Failed to load CLIP model on WASM');
-      }
-    }
-
-    // Pre-compute Zero-Shot Auto-Collection category text embeddings
-    const nextCategoryEmbeddings: Partial<Record<CollectionSlug, Float32Array>> = {};
-    for (const [slug, prompt] of Object.entries(COLLECTION_PROMPTS) as Array<
-      [CollectionSlug, string]
-    >) {
-      const vec = await encodeTextVector(prompt);
-      if (vec) nextCategoryEmbeddings[slug] = vec;
-    }
-    categoryEmbeddings = nextCategoryEmbeddings;
-
-    isClipReady = true;
+  if (isClipReady) {
     self.postMessage({
       type: 'MODEL_PROGRESS',
       payload: {
         stage: 'ready',
         clipProgress: 100,
-        ocrReady: true,
-        device: activeDevice,
-      },
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown AI initialization error';
-    self.postMessage({
-      type: 'MODEL_PROGRESS',
-      payload: {
-        stage: 'error',
-        clipProgress: 0,
         ocrReady: Boolean(ocrWorker),
         device: activeDevice,
-        errorMessage: message,
       },
     });
-  } finally {
-    isInitializing = false;
+    return;
   }
+
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    try {
+      // Stage 1: Fast OCR Worker (~5 MB)
+      self.postMessage({
+        type: 'MODEL_PROGRESS',
+        payload: {
+          stage: 'loading-ocr',
+          clipProgress: 0,
+          ocrReady: false,
+          device: 'unknown',
+        },
+      });
+
+      await ensureOcrWorker();
+
+      activeDevice = await detectDevice();
+
+      self.postMessage({
+        type: 'MODEL_PROGRESS',
+        payload: {
+          stage: 'loading-clip',
+          clipProgress: 5,
+          ocrReady: true,
+          device: activeDevice,
+        },
+      });
+
+      // Track per-file download progress for smooth 0..100% progress bar
+      const fileProgress = new Map<string, number>();
+      let lastPct = -1;
+      const onProgress = (info: { status?: string; file?: string; progress?: number }) => {
+        if (info.file && typeof info.progress === 'number') {
+          fileProgress.set(info.file, info.progress);
+          const values = Array.from(fileProgress.values());
+          const avg = values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
+          const pct = Math.min(98, Math.max(5, Math.round(avg)));
+          if (pct === lastPct) return;
+          lastPct = pct;
+          self.postMessage({
+            type: 'MODEL_PROGRESS',
+            payload: {
+              stage: 'loading-clip',
+              clipProgress: pct,
+              ocrReady: true,
+              device: activeDevice,
+            },
+          });
+        }
+      };
+
+      const loadClipOnDevice = async (device: WorkerDevice) => {
+        const opts = { dtype: 'q8' as const, device, progress_callback: onProgress };
+        const [vis, txt] = await Promise.all([
+          CLIPVisionModelWithProjection.from_pretrained(CLIP_MODEL_ID, opts),
+          CLIPTextModelWithProjection.from_pretrained(CLIP_MODEL_ID, opts),
+          tokenizer
+            ? Promise.resolve(tokenizer)
+            : AutoTokenizer.from_pretrained(CLIP_MODEL_ID).then((t) => {
+                tokenizer = t;
+                return t;
+              }),
+          processor
+            ? Promise.resolve(processor)
+            : AutoProcessor.from_pretrained(CLIP_MODEL_ID).then((p) => {
+                processor = p;
+                return p;
+              }),
+        ]);
+        visionModel = vis;
+        textModel = txt;
+      };
+
+      try {
+        await loadClipOnDevice(activeDevice);
+      } catch {
+        // Automatic fallback from WebGPU to WASM if adapter fails on a specific browser/GPU
+        if (activeDevice === 'webgpu') {
+          activeDevice = 'wasm';
+          await loadClipOnDevice('wasm');
+        } else {
+          throw new Error('Failed to load CLIP model on WASM');
+        }
+      }
+
+      // Batch-encode Zero-Shot Auto-Collection category text embeddings in one forward pass
+      const nextCategoryEmbeddings: Partial<Record<CollectionSlug, Float32Array>> = {};
+      const entries = Object.entries(COLLECTION_PROMPTS) as Array<[CollectionSlug, string]>;
+      let batchedOk = false;
+      if (tokenizer && textModel && entries.length > 0) {
+        try {
+          const inputs = tokenizer(
+            entries.map(([, p]) => p),
+            { padding: true, truncation: true }
+          );
+          const output = (await textModel(inputs)) as { text_embeds?: TensorLike };
+          const data = output?.text_embeds?.data;
+          const dims = output?.text_embeds?.dims;
+          if (data && dims && dims.length === 2 && dims[0] === entries.length && dims[1] > 0) {
+            const dim = dims[1];
+            const arr = Float32Array.from(data);
+            entries.forEach(([slug], i) => {
+              nextCategoryEmbeddings[slug] = l2Normalize(arr.subarray(i * dim, (i + 1) * dim));
+            });
+            batchedOk = true;
+          }
+        } catch {
+          // Fall back to sequential per-prompt encoding below
+        }
+      }
+      if (!batchedOk) {
+        for (const [slug, prompt] of entries) {
+          const vec = await encodeTextVector(prompt);
+          if (vec) nextCategoryEmbeddings[slug] = vec;
+        }
+      }
+      categoryEmbeddings = nextCategoryEmbeddings;
+
+      isClipReady = true;
+      self.postMessage({
+        type: 'MODEL_PROGRESS',
+        payload: {
+          stage: 'ready',
+          clipProgress: 100,
+          ocrReady: true,
+          device: activeDevice,
+        },
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown AI initialization error';
+      self.postMessage({
+        type: 'MODEL_PROGRESS',
+        payload: {
+          stage: 'error',
+          clipProgress: 0,
+          ocrReady: Boolean(ocrWorker),
+          device: activeDevice,
+          errorMessage: message,
+        },
+      });
+    }
+  })().finally(() => {
+    initPromise = null;
+  });
+
+  return initPromise;
 }
 
 /**
@@ -235,7 +290,15 @@ function cleanOcrText(raw: string): string {
 self.onmessage = async (event: MessageEvent) => {
   const msg = event.data as
     | { type: 'INIT_MODELS' }
-    | { type: 'INDEX_IMAGE'; id: string; imageBlob: Blob; ocrBlob: Blob }
+    | {
+        type: 'INDEX_IMAGE';
+        id: string;
+        imageBlob?: Blob;
+        ocrBlob?: Blob;
+        skipOcr?: boolean;
+        skipClip?: boolean;
+        existingOcrText?: string;
+      }
     | { type: 'ENCODE_TEXT'; requestId: string; text: string };
 
   if (!msg?.type) return;
@@ -266,27 +329,30 @@ self.onmessage = async (event: MessageEvent) => {
 
   if (msg.type === 'INDEX_IMAGE') {
     try {
-      // Ensure OCR worker is ready even if INDEX_IMAGE arrived during model boot
-      if (!ocrWorker && ocrReadyPromise) {
-        await ocrReadyPromise;
-      } else if (!ocrWorker) {
-        ocrReadyPromise = createWorker('eng').then(async (worker) => {
-          // Keep column spacing in multi-column screenshots (tables, cheatsheets)
-          await worker.setParameters({ preserve_interword_spaces: '1' });
-          ocrWorker = worker;
-        });
-        await ocrReadyPromise;
-      }
+      const shouldRunOcr = !msg.skipOcr && Boolean(msg.ocrBlob);
+      const shouldRunClip = !msg.skipClip && Boolean(msg.imageBlob);
 
-      // 1. Run OCR (on dark-mode auto-inverted canvas blob) with full text preserved
-      let ocrText = '';
-      if (ocrWorker) {
-        const ocrRes = await ocrWorker.recognize(msg.ocrBlob);
-        ocrText = cleanOcrText(ocrRes?.data?.text ?? '');
-      }
+      const ocrTask: Promise<string> = shouldRunOcr
+        ? (async () => {
+            await ensureOcrWorker();
+            if (!ocrWorker || !msg.ocrBlob) return '';
+            const ocrRes = await ocrWorker.recognize(
+              msg.ocrBlob,
+              {},
+              { text: true, blocks: false, hocr: false, tsv: false }
+            );
+            return cleanOcrText(ocrRes?.data?.text ?? '');
+          })()
+        : Promise.resolve(msg.existingOcrText ?? '');
 
-      // 2. Run CLIP visual embedding
-      const embedding = await encodeImageVector(msg.imageBlob);
+      // Do not block OCR if CLIP is still downloading; caller backfills CLIP when ready
+      const clipTask: Promise<Float32Array | undefined> =
+        shouldRunClip && isClipReady && msg.imageBlob
+          ? encodeImageVector(msg.imageBlob)
+          : Promise.resolve(undefined);
+
+      const [ocrText, embedding] = await Promise.all([ocrTask, clipTask]);
+      const needsClip = shouldRunClip && !embedding;
 
       // 3. Classify into Automatic Collections (Zero-Shot CLIP + OCR rules)
       const collections = classifyScreenshot(embedding, ocrText, categoryEmbeddings);
@@ -297,6 +363,7 @@ self.onmessage = async (event: MessageEvent) => {
         ocrText,
         embedding,
         collections,
+        needsClip,
       });
     } catch (err) {
       self.postMessage({

@@ -77,6 +77,7 @@ export async function runGeminiHdOcr(imageBlob: Blob): Promise<string> {
 
     const res = await fetch(endpoint, {
       method: 'POST',
+      signal: AbortSignal.timeout(30_000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
 import { cleanQuery, hybridSearch } from '../lib/searchEngine';
-import type { CollectionSlug, SearchMode, SearchResult } from '../types/screenshot';
+import type { CollectionSlug, ScreenshotRecord, SearchMode, SearchResult } from '../types/screenshot';
 
 export interface UseSearchParams {
+  screenshots: ScreenshotRecord[];
   query: string;
   mode: SearchMode;
   collection: CollectionSlug | 'all' | 'favorites';
@@ -15,34 +14,29 @@ export interface UseSearchParams {
 export interface UseSearchReturn {
   results: SearchResult[];
   isSearching: boolean;
-  cleanedQuery: string;
   totalCount: number;
   searchLatencyMs: number;
 }
 
+const MAX_EMBEDDING_CACHE = 50;
+
 /**
  * TRACK 4 — Reactive Hybrid Search Hook
- * Combines Dexie live screenshots with debounced CLIP text encoding and instant Fuzzy OCR search.
+ * Combines live screenshots with debounced CLIP text encoding and instant Fuzzy OCR search.
  */
 export function useSearch({
+  screenshots,
   query,
   mode,
   collection,
   encodeText,
   debounceMs = 220,
 }: UseSearchParams): UseSearchReturn {
-  const screenshots = useLiveQuery(
-    () => db.screenshots.orderBy('capturedAt').reverse().toArray(),
-    [],
-    []
-  );
-
   const [debouncedQuery, setDebouncedQuery] = useState(query);
   const [queryEmbedding, setQueryEmbedding] = useState<Float32Array | null>(null);
   const [isEncoding, setIsEncoding] = useState(false);
-  const [searchLatencyMs, setSearchLatencyMs] = useState(0);
 
-  // Small in-memory cache so repeated queries encode in 0ms
+  // Small in-memory LRU cache so repeated queries encode in 0ms
   const embeddingCacheRef = useRef<Map<string, Float32Array>>(new Map());
 
   useEffect(() => {
@@ -71,11 +65,19 @@ export function useSearch({
         return;
       }
 
+      setQueryEmbedding(null);
       setIsEncoding(true);
       try {
         const vec = await encodeText(cleaned);
-        if (!cancelled && vec) {
-          embeddingCacheRef.current.set(cleaned, vec);
+        if (!cancelled) {
+          if (vec) {
+            const cache = embeddingCacheRef.current;
+            if (cache.size >= MAX_EMBEDDING_CACHE) {
+              const oldestKey = cache.keys().next().value;
+              if (oldestKey !== undefined) cache.delete(oldestKey);
+            }
+            cache.set(cleaned, vec);
+          }
           setQueryEmbedding(vec);
         }
       } catch {
@@ -91,21 +93,19 @@ export function useSearch({
     };
   }, [cleaned, mode, encodeText]);
 
-  const results = useMemo(() => {
+  const { results, searchLatencyMs } = useMemo(() => {
     const t0 = performance.now();
     const ranked = hybridSearch(debouncedQuery, screenshots, queryEmbedding, {
       mode,
       collection,
     });
     const elapsed = Math.round((performance.now() - t0) * 10) / 10;
-    setSearchLatencyMs(elapsed);
-    return ranked;
+    return { results: ranked, searchLatencyMs: elapsed };
   }, [debouncedQuery, screenshots, queryEmbedding, mode, collection]);
 
   return {
     results,
     isSearching: isEncoding,
-    cleanedQuery: cleaned,
     totalCount: screenshots.length,
     searchLatencyMs,
   };
