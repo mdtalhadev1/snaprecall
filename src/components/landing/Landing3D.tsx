@@ -461,6 +461,85 @@ export default function Landing3D({
       </section>
 
       {/* =====================================================================
+          SECTION 2B: TWO WAYS TO SCAN (OFFLINE VS HD TEXT SCAN — PLAIN ENGLISH)
+      ===================================================================== */}
+      <section className="py-16 sm:py-20 px-5 sm:px-8 bg-[#faf8f5] border-t border-[#e5dcd2]">
+        <div className="max-w-5xl mx-auto space-y-10">
+          <div className="trust-reveal text-center max-w-2xl mx-auto space-y-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#ea580c]">
+              Two Ways To Scan
+            </p>
+            <h2 className="font-serif-editorial text-4xl sm:text-[50px] leading-[1.05] text-[#1c1917]">
+              Private by default. <span className="italic text-[#c2410c]">HD when you need it.</span>
+            </h2>
+            <p className="text-zinc-500 text-[15px]">
+              Switch anytime with one tap — right next to your Add Screenshots button.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Offline Scan Card */}
+            <div className="trust-reveal rounded-[28px] bg-white border border-[#e7dfd5] p-7 sm:p-8 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif-editorial text-[30px] leading-tight text-[#1c1917]">
+                  Offline Scan
+                </h3>
+                <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#f5f0ea] border border-[#e5dcd2] text-zinc-700">
+                  Default • 100% Offline
+                </span>
+              </div>
+              <p className="text-[14px] text-zinc-600 leading-relaxed">
+                Runs completely on your phone or laptop with zero internet needed. Ideal for everyday screenshots.
+              </p>
+              <ul className="space-y-2 pt-1">
+                {[
+                  'Reads payment receipts, chats, notes, and code',
+                  'Works with English and Roman Urdu',
+                  'Never needs internet — 100% private on your device',
+                ].map((pt) => (
+                  <li key={pt} className="flex items-start gap-2.5 text-[13.5px] text-[#1c1917]">
+                    <span className="w-5 h-5 rounded-full bg-[#f5f0ea] border border-[#e5dcd2] text-[#24211e] flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3 h-3" />
+                    </span>
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* HD Text Scan Card */}
+            <div className="trust-reveal rounded-[28px] bg-white border-2 border-[#ea580c]/40 p-7 sm:p-8 space-y-4 shadow-[0_20px_50px_-28px_rgba(234,88,12,0.25)]">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif-editorial text-[30px] leading-tight text-[#1c1917]">
+                  HD Text Scan
+                </h3>
+                <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-[#c2410c]">
+                  Optional • ~2 Seconds
+                </span>
+              </div>
+              <p className="text-[14px] text-zinc-600 leading-relaxed">
+                Even faster (~2 seconds) and reads everything cleanly when screenshots have tiny or complex text.
+              </p>
+              <ul className="space-y-2 pt-1">
+                {[
+                  'Reads tiny multi-column tables, app logos, and colored banners',
+                  'Reads full Urdu script alongside English cleanly',
+                  'One-tap switch — turn off anytime to stay 100% offline',
+                ].map((pt) => (
+                  <li key={pt} className="flex items-start gap-2.5 text-[13.5px] text-[#1c1917]">
+                    <span className="w-5 h-5 rounded-full bg-orange-50 border border-orange-200 text-[#ea580c] flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3 h-3" />
+                    </span>
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
           SECTION 3: TRUST & PRIVACY SHOWCASE WITH 3D CLAY PRIVACY ICON
       ===================================================================== */}
       <section id="privacy" className="py-20 sm:py-24 px-5 sm:px-8 bg-[#f4efe9] border-t border-[#e5dcd2]">

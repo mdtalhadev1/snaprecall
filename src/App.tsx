@@ -32,6 +32,7 @@ import { usePwaInstall } from './hooks/usePwaInstall';
 import { useSearch } from './hooks/useSearch';
 import { useVoiceSearch } from './hooks/useVoiceSearch';
 import { generateDemoScreenshots } from './lib/demoGenerator';
+import { isHdScanConfigured } from './lib/geminiOcr';
 import {
   extractImagesFromDrop,
   pickFolderFromDesktop,
@@ -323,10 +324,33 @@ export default function App() {
             <button
               type="button"
               onClick={handlePickPhotos}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-xs font-medium transition cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-xs font-medium transition cursor-pointer shadow-xs"
             >
               <ImagePlus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Add Screenshots</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isHdScanConfigured()) {
+                  setHdOcrEnabled(!hdOcrEnabled);
+                } else {
+                  setDriveModalOpen(true);
+                }
+              }}
+              title={
+                hdOcrEnabled
+                  ? 'HD Text Scan ON (~2s, reads tiny text, tables & Urdu) — click to switch to Offline Scan'
+                  : 'Offline Scan ON (100% private) — click to enable HD Text Scan (~2s, reads Urdu & tiny tables)'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-semibold transition cursor-pointer ${
+                hdOcrEnabled
+                  ? 'bg-[#ea580c] border-[#ea580c] text-white shadow-xs'
+                  : 'bg-orange-50/80 hover:bg-orange-100 border-orange-200 text-[#c2410c]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{hdOcrEnabled ? 'HD Scan ON' : 'HD Scan'}</span>
             </button>
             <button
               type="button"
