@@ -250,7 +250,7 @@ export function LightboxModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                Extracted OCR Text
+                Text Found in Image
               </span>
               <div className="flex items-center gap-2.5">
                 {onHdScan && (
@@ -258,11 +258,11 @@ export function LightboxModal({
                     type="button"
                     onClick={() => void handleHdScan()}
                     disabled={hdScanning || isReindexing}
-                    title="Run optional HD AI Scan (~100% formatted OCR)"
+                    title="Scan text in high detail"
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[11px] font-semibold text-[#c2410c] disabled:opacity-50 cursor-pointer transition"
                   >
                     <Sparkles className={`w-3 h-3 ${hdScanning ? 'animate-spin' : ''}`} />
-                    {hdScanning ? 'HD…' : 'HD Scan'}
+                    {hdScanning ? 'Scanning…' : 'HD Scan'}
                   </button>
                 )}
                 {onReindex && (
@@ -270,7 +270,7 @@ export function LightboxModal({
                     type="button"
                     onClick={() => onReindex(screenshot)}
                     disabled={isReindexing || hdScanning}
-                    title="Re-scan offline with local Tesseract OCR"
+                    title="Scan again offline"
                     className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-[#ea580c] disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw className={`w-3 h-3 ${isReindexing ? 'animate-spin text-[#ea580c]' : ''}`} />

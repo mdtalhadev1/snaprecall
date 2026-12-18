@@ -72,10 +72,10 @@ export function DriveSyncModal({
         <div className="px-6 py-5 border-b border-[#e5dcd2] bg-[#faf8f5] flex items-center justify-between">
           <div>
             <h2 className="font-serif-editorial text-2xl text-[#1c1917] leading-tight">
-              Cloud Sync &amp; HD Scan
+              Backup &amp; HD Scan
             </h2>
             <p className="text-xs text-zinc-500 mt-0.5">
-              Optional upgrades — SnapRecall stays 100% on-device by default.
+              Optional extras — SnapRecall works 100% privately on your device by default.
             </p>
           </div>
           <button
@@ -98,11 +98,11 @@ export function DriveSyncModal({
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-[#1c1917]">
-                    Google Drive Sync (Your Own Cloud)
+                    Google Drive Backup
                   </h3>
                   <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
-                    Back up screenshots &amp; search index to your own Google Drive so you can use
-                    SnapRecall across phone and laptop.
+                    Save a private copy of your screenshots in your own Google Drive so you can
+                    access them on both your phone and computer.
                   </p>
                 </div>
               </div>
@@ -116,16 +116,13 @@ export function DriveSyncModal({
             <div className="flex items-center gap-2 text-[11px] text-zinc-500 bg-white border border-[#ebe3d9] rounded-xl px-3 py-2">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span>
-                Uses minimal <code className="font-mono text-[#1c1917]">drive.file</code> access —
-                SnapRecall only touches its own <strong className="text-[#1c1917]">SnapRecall Sync</strong> folder. Zero SnapRecall servers.
+                Your screenshots stay in your own <strong className="text-[#1c1917]">SnapRecall Sync</strong> folder. SnapRecall never sees your other Drive files and never uses any outside server.
               </span>
             </div>
 
             {!isConfigured && (
               <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                Add <code className="font-mono font-semibold">VITE_GOOGLE_CLIENT_ID</code> in{' '}
-                <code className="font-mono">.env.local</code> or Vercel Environment Variables to
-                enable Google Drive sign-in.
+                Google Drive backup is not set up on this site yet.
               </p>
             )}
 
@@ -196,11 +193,11 @@ export function DriveSyncModal({
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-[#1c1917]">
-                    HD AI Scan (Near-100% Formatted OCR)
+                    HD Text Scan
                   </h3>
                   <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
-                    Reads tiny app logos, multi-column tables, colored banners, and Urdu text cleanly
-                    in ~1.5s. Falls back automatically to offline OCR when off.
+                    Reads tiny text, tables, app names, and Urdu clearly in ~2 seconds. Turn off
+                    anytime to keep scanning 100% offline.
                   </p>
                 </div>
               </div>
@@ -214,7 +211,7 @@ export function DriveSyncModal({
                 className={`relative shrink-0 w-11 h-6 rounded-full transition cursor-pointer disabled:opacity-40 ${
                   hdOcrEnabled ? 'bg-[#ea580c]' : 'bg-zinc-300'
                 }`}
-                title="Auto-use HD AI Scan on new uploads"
+                title="Automatically use HD Text Scan on new screenshots"
               >
                 <span
                   className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
@@ -226,20 +223,20 @@ export function DriveSyncModal({
 
             {hasEnvGeminiKey ? (
               <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
-                HD AI Scan is ready via environment config. You can toggle auto-scan above or click{' '}
-                <strong>HD Scan</strong> on any screenshot in the viewer.
+                HD Text Scan is ready! Turn the switch on above for new screenshots, or tap{' '}
+                <strong>HD Scan</strong> on any open screenshot.
               </p>
             ) : (
               <div className="space-y-2">
                 <label className="block text-[11px] font-medium text-zinc-600">
-                  Optional free Google AI Studio API Key (stored only in your browser):
+                  Optional personal AI key (saved only on this device):
                 </label>
                 <div className="flex items-center gap-2">
                   <input
                     type="password"
                     value={customKey}
                     onChange={(e) => setCustomKey(e.target.value)}
-                    placeholder="AIzaSy... (or set VITE_GEMINI_API_KEY in Vercel)"
+                    placeholder="Paste your free AI Studio key"
                     className="flex-1 rounded-full bg-white border border-[#e5dcd2] px-3.5 py-1.5 text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#ea580c]"
                   />
                   <button
