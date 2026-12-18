@@ -7,6 +7,7 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: '#f4efe9',
     allowMixedContent: true,
+    adjustMarginsForEdgeToEdge: 'force',
   },
   // Optional: Uncomment below after deploying to Vercel if you want the installed .apk
   // to auto-update whenever you push changes to the website (Live-URL mode):

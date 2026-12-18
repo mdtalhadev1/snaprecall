@@ -35,8 +35,10 @@ import { generateDemoScreenshots } from './lib/demoGenerator';
 import { isHdScanConfigured } from './lib/geminiOcr';
 import {
   extractImagesFromDrop,
+  isNativeAndroidApp,
   pickFolderFromDesktop,
   pickPhotosFromDevice,
+  scanAndroidScreenshots,
 } from './lib/galleryAdapter';
 import { COLLECTION_META_MAP, findDuplicateClusters } from './lib/intelligence';
 import type { CollectionSlug, ScreenshotRecord, SearchMode } from './types/screenshot';
@@ -53,7 +55,8 @@ const EXAMPLE_QUERIES = [
 ];
 
 export default function App() {
-  const [tab, setTab] = useState<AppTab>('landing');
+  const isNativeAndroid = isNativeAndroidApp();
+  const [tab, setTab] = useState<AppTab>(() => (isNativeAndroid ? 'timeline' : 'landing'));
   const [query, setQuery] = useState('');
   const [searchMode, setSearchMode] = useState<SearchMode>('hybrid');
   const [activeCollection, setActiveCollection] = useState<CollectionSlug | 'all' | 'favorites'>(
@@ -64,6 +67,8 @@ export default function App() {
   const [driveModalOpen, setDriveModalOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isLoadingDemo, setIsLoadingDemo] = useState(false);
+  const [isScanningGallery, setIsScanningGallery] = useState(false);
+  const [galleryScanNotice, setGalleryScanNotice] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const { platform, isInstalled, canNativeInstall, triggerNativeInstall } = usePwaInstall();
@@ -144,6 +149,35 @@ export default function App() {
     const files = await pickFolderFromDesktop();
     if (files.length > 0) await ingestFiles(files);
   }, [ingestFiles]);
+
+  const handleScanAndroidGallery = useCallback(async () => {
+    if (isScanningGallery) return;
+    setIsScanningGallery(true);
+    setGalleryScanNotice(null);
+    try {
+      let files = await scanAndroidScreenshots('screenshots', 40);
+      if (files.length === 0) {
+        files = await scanAndroidScreenshots('all', 30);
+      }
+      if (files.length > 0) {
+        const { added } = await ingestFiles(files);
+        setGalleryScanNotice(
+          added > 0
+            ? `Imported ${added} screenshots from your phone gallery.`
+            : 'All recent phone screenshots are already in SnapRecall.'
+        );
+      } else {
+        setGalleryScanNotice('No screenshots found in your phone gallery.');
+      }
+    } catch (err) {
+      setGalleryScanNotice(
+        err instanceof Error ? err.message : 'Please allow Photos permission to scan your gallery.'
+      );
+    } finally {
+      setIsScanningGallery(false);
+      window.setTimeout(() => setGalleryScanNotice(null), 5000);
+    }
+  }, [ingestFiles, isScanningGallery]);
 
   const handleLoadDemo = useCallback(async () => {
     setIsLoadingDemo(true);
@@ -323,11 +357,23 @@ export default function App() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 order-2 sm:order-3">
             <button
               type="button"
-              onClick={handlePickPhotos}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-xs font-medium transition cursor-pointer shadow-xs"
+              onClick={isNativeAndroid ? () => void handleScanAndroidGallery() : handlePickPhotos}
+              disabled={isScanningGallery}
+              title={
+                isNativeAndroid
+                  ? 'Scan your Android Screenshots folder automatically'
+                  : 'Add screenshots from your device'
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-xs font-medium transition cursor-pointer shadow-xs disabled:opacity-60"
             >
-              <ImagePlus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Add Screenshots</span>
+              {isScanningGallery ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ImagePlus className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {isNativeAndroid ? 'Scan Gallery' : 'Add Screenshots'}
+              </span>
             </button>
             <button
               type="button"
@@ -394,7 +440,7 @@ export default function App() {
                 <Sparkles className="w-3 h-3 text-[#ea580c]" aria-label="HD AI Scan enabled" />
               )}
             </button>
-            {!isInstalled && (
+            {!isInstalled && !isNativeAndroid && (
               <button
                 type="button"
                 onClick={() => setInstallModalOpen(true)}
@@ -512,6 +558,13 @@ export default function App() {
         </div>
       </header>
 
+      {/* Native Android Gallery Scan Notice */}
+      {galleryScanNotice && (
+        <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 text-xs text-emerald-800 text-center font-medium">
+          {galleryScanNotice}
+        </div>
+      )}
+
       {/* Live Indexing Progress Banner */}
       {indexing.active && (
         <div className="bg-orange-50 border-b border-orange-200 px-4 py-2 text-xs text-[#9a3412] flex items-center justify-center gap-3">
@@ -571,6 +624,8 @@ export default function App() {
             onDelete={(id) => void handleDeleteOne(id)}
             onPickPhotos={() => void handlePickPhotos()}
             onPickFolder={() => void handlePickFolder()}
+            onScanAndroidGallery={isNativeAndroid ? () => void handleScanAndroidGallery() : undefined}
+            isScanningGallery={isScanningGallery}
             onLoadDemo={() => void handleLoadDemo()}
             isLoadingDemo={isLoadingDemo}
           />

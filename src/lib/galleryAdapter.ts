@@ -1,4 +1,60 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { GalleryImageInput } from '../types/screenshot';
+
+interface NativeScannedItem {
+  filename: string;
+  mimeType: string;
+  capturedAt: number;
+  base64: string;
+}
+
+interface ScreenshotsScannerPluginApi {
+  scanScreenshots(options?: {
+    mode?: 'screenshots' | 'all';
+    limit?: number;
+  }): Promise<{ items: NativeScannedItem[]; count: number }>;
+}
+
+const ScreenshotsScanner = registerPlugin<ScreenshotsScannerPluginApi>('ScreenshotsScanner');
+
+export function isNativeAndroidApp(): boolean {
+  try {
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  } catch {
+    return false;
+  }
+}
+
+function base64ToFile(base64: string, filename: string, mimeType: string, lastModified: number): File {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new File([bytes], filename, { type: mimeType || 'image/png', lastModified });
+}
+
+/**
+ * Native Android APK Gallery Scanner:
+ * Requests Android READ_MEDIA_IMAGES permission and automatically reads the phone's
+ * Screenshots folder (or entire gallery) directly on-device.
+ */
+export async function scanAndroidScreenshots(
+  mode: 'screenshots' | 'all' = 'screenshots',
+  limit = 40
+): Promise<GalleryImageInput[]> {
+  if (!isNativeAndroidApp()) return [];
+  const res = await ScreenshotsScanner.scanScreenshots({ mode, limit });
+  const items = res?.items ?? [];
+  return items.map((item) => {
+    const file = base64ToFile(item.base64, item.filename, item.mimeType, item.capturedAt);
+    return {
+      file,
+      sourceName: item.filename,
+      capturedAt: item.capturedAt || Date.now(),
+    };
+  });
+}
 
 /**
  * TRACK 2 — Modular Gallery Adapter (Zero Cloud Upload!)

@@ -1,4 +1,4 @@
-import { FolderOpen, ImagePlus, Sparkles } from 'lucide-react';
+import { FolderOpen, ImagePlus, Smartphone, Sparkles } from 'lucide-react';
 import { useMemo } from 'react';
 import type { ScreenshotRecord, SearchResult } from '../../types/screenshot';
 import { ScreenshotCard } from './ScreenshotCard';
@@ -12,6 +12,8 @@ interface TimelineViewProps {
   onDelete: (id: string) => void;
   onPickPhotos: () => void;
   onPickFolder: () => void;
+  onScanAndroidGallery?: () => void;
+  isScanningGallery?: boolean;
   onLoadDemo: () => void;
   isLoadingDemo: boolean;
 }
@@ -39,6 +41,8 @@ export function TimelineView({
   onDelete,
   onPickPhotos,
   onPickFolder,
+  onScanAndroidGallery,
+  isScanningGallery = false,
   onLoadDemo,
   isLoadingDemo,
 }: TimelineViewProps) {
@@ -80,6 +84,18 @@ export function TimelineView({
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          {onScanAndroidGallery && (
+            <button
+              type="button"
+              onClick={onScanAndroidGallery}
+              disabled={isScanningGallery}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#ea580c] hover:bg-[#c2410c] text-white font-semibold text-sm transition cursor-pointer disabled:opacity-60 shadow-xs"
+            >
+              <Smartphone className="w-4 h-4" />
+              {isScanningGallery ? 'Scanning Phone Screenshots…' : 'Allow & Scan Phone Screenshots'}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onLoadDemo}
