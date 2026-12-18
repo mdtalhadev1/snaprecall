@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useVoiceSearch } from '../../hooks/useVoiceSearch';
+import { ScanModeSwitch } from '../layout/ScanModeSwitch';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -23,6 +24,8 @@ interface Landing3DProps {
   onLaunchWithQuery: (query: string) => void;
   onOpenInstall?: () => void;
   showInstallButton?: boolean;
+  hdScanEnabled?: boolean;
+  onChangeScanMode?: (hdEnabled: boolean) => void;
 }
 
 export default function Landing3D({
@@ -30,6 +33,8 @@ export default function Landing3D({
   onLaunchWithQuery,
   onOpenInstall,
   showInstallButton = false,
+  hdScanEnabled = false,
+  onChangeScanMode,
 }: Landing3DProps) {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const heroVisualRef = useRef<HTMLDivElement | null>(null);
@@ -473,13 +478,37 @@ export default function Landing3D({
               Private by default. <span className="italic text-[#c2410c]">HD when you need it.</span>
             </h2>
             <p className="text-zinc-500 text-[15px]">
-              Switch anytime with one tap — right next to your Add Screenshots button.
+              Pick your preferred scan mode right here — it applies automatically inside the app.
             </p>
+            {onChangeScanMode && (
+              <div className="pt-2 flex flex-col items-center gap-2">
+                <ScanModeSwitch
+                  hdEnabled={hdScanEnabled}
+                  onChange={onChangeScanMode}
+                  size="md"
+                />
+                <p className="text-xs font-medium text-zinc-500">
+                  Currently selected:{' '}
+                  <strong className={hdScanEnabled ? 'text-[#ea580c]' : 'text-[#1c1917]'}>
+                    {hdScanEnabled
+                      ? 'HD Text Scan (~2s, Urdu & tiny tables)'
+                      : 'Offline Scan (100% private)'}
+                  </strong>
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Offline Scan Card */}
-            <div className="trust-reveal rounded-[28px] bg-white border border-[#e7dfd5] p-7 sm:p-8 space-y-4">
+            <div
+              onClick={() => onChangeScanMode?.(false)}
+              className={`trust-reveal rounded-[28px] bg-white p-7 sm:p-8 space-y-4 transition cursor-pointer ${
+                !hdScanEnabled
+                  ? 'border-2 border-[#24211e] shadow-[0_20px_50px_-28px_rgba(28,25,23,0.18)]'
+                  : 'border border-[#e7dfd5] opacity-85 hover:opacity-100'
+              }`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-serif-editorial text-[30px] leading-tight text-[#1c1917]">
                   Offline Scan
@@ -508,7 +537,14 @@ export default function Landing3D({
             </div>
 
             {/* HD Text Scan Card */}
-            <div className="trust-reveal rounded-[28px] bg-white border-2 border-[#ea580c]/40 p-7 sm:p-8 space-y-4 shadow-[0_20px_50px_-28px_rgba(234,88,12,0.25)]">
+            <div
+              onClick={() => onChangeScanMode?.(true)}
+              className={`trust-reveal rounded-[28px] bg-white p-7 sm:p-8 space-y-4 transition cursor-pointer ${
+                hdScanEnabled
+                  ? 'border-2 border-[#ea580c] shadow-[0_20px_50px_-28px_rgba(234,88,12,0.28)]'
+                  : 'border border-[#e7dfd5] opacity-85 hover:opacity-100'
+              }`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-serif-editorial text-[30px] leading-tight text-[#1c1917]">
                   HD Text Scan

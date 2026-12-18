@@ -23,6 +23,7 @@ import { CollectionsView } from './components/collections/CollectionsView';
 import { DuplicateStudio } from './components/duplicates/DuplicateStudio';
 import { DriveSyncModal } from './components/layout/DriveSyncModal';
 import { InstallAppModal } from './components/layout/InstallAppModal';
+import { ScanModeSwitch } from './components/layout/ScanModeSwitch';
 import { LightboxModal } from './components/lightbox/LightboxModal';
 import { TimelineView } from './components/timeline/TimelineView';
 import { db, deleteScreenshotsByIds, toggleFavorite } from './db/db';
@@ -216,6 +217,17 @@ export default function App() {
     return allScreenshots.find((s) => s.id === selectedScreenshot.id) ?? selectedScreenshot;
   }, [allScreenshots, selectedScreenshot]);
 
+  const handleSelectScanMode = useCallback(
+    (enableHd: boolean) => {
+      if (enableHd && !isHdScanConfigured()) {
+        setDriveModalOpen(true);
+        return;
+      }
+      setHdOcrEnabled(enableHd);
+    },
+    [setHdOcrEnabled]
+  );
+
   // ---------------------------------------------------------------------------
   // LANDING VIEW
   // ---------------------------------------------------------------------------
@@ -242,6 +254,8 @@ export default function App() {
             }}
             showInstallButton={!isInstalled}
             onOpenInstall={() => setInstallModalOpen(true)}
+            hdScanEnabled={hdOcrEnabled}
+            onChangeScanMode={handleSelectScanMode}
           />
         </Suspense>
 
@@ -251,6 +265,21 @@ export default function App() {
           platform={platform}
           canNativeInstall={canNativeInstall}
           onTriggerNativeInstall={triggerNativeInstall}
+        />
+
+        <DriveSyncModal
+          open={driveModalOpen}
+          onClose={() => setDriveModalOpen(false)}
+          isConfigured={drive.isConfigured}
+          isConnected={drive.isConnected}
+          isSyncing={drive.isSyncing}
+          lastSyncedAt={drive.lastSyncedAt}
+          progress={drive.progress}
+          error={drive.error}
+          onConnectAndSync={() => void drive.connectAndSync()}
+          onDisconnect={drive.disconnect}
+          hdOcrEnabled={hdOcrEnabled}
+          onToggleHdOcr={setHdOcrEnabled}
         />
       </>
     );
@@ -374,29 +403,6 @@ export default function App() {
               <span className="hidden sm:inline">
                 {isNativeAndroid ? 'Scan Gallery' : 'Add Screenshots'}
               </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (isHdScanConfigured()) {
-                  setHdOcrEnabled(!hdOcrEnabled);
-                } else {
-                  setDriveModalOpen(true);
-                }
-              }}
-              title={
-                hdOcrEnabled
-                  ? 'HD Text Scan ON (~2s, reads tiny text, tables & Urdu) — click to switch to Offline Scan'
-                  : 'Offline Scan ON (100% private) — click to enable HD Text Scan (~2s, reads Urdu & tiny tables)'
-              }
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-semibold transition cursor-pointer ${
-                hdOcrEnabled
-                  ? 'bg-[#ea580c] border-[#ea580c] text-white shadow-xs'
-                  : 'bg-orange-50/80 hover:bg-orange-100 border-orange-200 text-[#c2410c]'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{hdOcrEnabled ? 'HD Scan ON' : 'HD Scan'}</span>
             </button>
             <button
               type="button"
@@ -576,8 +582,20 @@ export default function App() {
         </div>
       )}
 
+      {/* Dedicated Prominent Scan Mode Bar (Offline Scan <-> HD Scan) */}
+      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <ScanModeSwitch hdEnabled={hdOcrEnabled} onChange={handleSelectScanMode} />
+          <span className="text-[11.5px] text-zinc-500">
+            {hdOcrEnabled
+              ? 'HD Scan active — reads tiny tables, logos & Urdu (~2s)'
+              : 'Offline Scan active — 100% private on your device'}
+          </span>
+        </div>
+      </div>
+
       {/* Active Collection Filter Chip & Example Query Chips */}
-      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4 space-y-2">
+      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 space-y-2">
         {totalCount > 0 && (tab === 'timeline' || tab === 'favorites') && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             <span className="text-[11px] font-medium text-zinc-400 shrink-0">Try:</span>
