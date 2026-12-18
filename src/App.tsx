@@ -228,7 +228,7 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen bg-[#f4efe9] text-[#1c1917] flex flex-col relative"
+      className="min-h-screen bg-[#f4efe9] text-[#1c1917] flex flex-col relative overflow-x-hidden pb-20 sm:pb-0"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);
@@ -249,22 +249,22 @@ export default function App() {
 
       {/* Top Sticky Warm Porcelain Header */}
       <header className="sticky top-0 z-30 border-b border-[#e5dcd2] bg-white/90 backdrop-blur-xl px-3 sm:px-6 py-3 space-y-2.5 shadow-[0_6px_24px_-18px_rgba(28,25,23,0.12)]">
-        <div className="max-w-7xl mx-auto flex items-center gap-3">
+        <div className="max-w-7xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
           {/* Brand */}
           <button
             type="button"
             onClick={() => setTab('landing')}
-            className="flex items-center gap-2 shrink-0 cursor-pointer"
+            className="flex items-center gap-2 shrink-0 cursor-pointer order-1"
           >
             <img src="/favicon.svg" alt="SnapRecall" className="w-6 h-6 rounded-md" />
-            <span className="font-serif-editorial text-[24px] leading-none text-[#1c1917]">
+            <span className="font-serif-editorial text-[22px] sm:text-[24px] leading-none text-[#1c1917]">
               Snap<span className="italic text-[#c2410c]">Recall</span>
             </span>
           </button>
 
-          {/* Hybrid Search Bar with Siri/Google-style Voice Mic */}
-          <div className="flex-1 max-w-2xl relative">
-            <Search className="w-4 h-4 text-[#ea580c] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          {/* Hybrid Search Bar — Full width on mobile (Row 2), inline on desktop */}
+          <div className="w-full sm:flex-1 sm:max-w-2xl relative order-3 sm:order-2">
+            <Search className="w-4 h-4 text-[#ea580c] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="text"
@@ -276,9 +276,9 @@ export default function App() {
               placeholder={
                 isListening
                   ? 'Listening… speak what you remember'
-                  : 'Search or tap mic: "black dashboard with green buttons" or "JazzCash 2500"...'
+                  : 'Search screenshots by words or visuals…'
               }
-              className={`w-full rounded-full pl-10 pr-20 py-2 text-sm text-[#1c1917] placeholder:text-zinc-400 focus:outline-none transition border ${
+              className={`w-full rounded-full pl-10 pr-16 sm:pr-20 py-2 text-sm text-[#1c1917] placeholder:text-zinc-400 focus:outline-none transition border ${
                 isListening
                   ? 'bg-orange-50/70 border-[#ea580c] ring-2 ring-orange-500/20'
                   : 'bg-[#faf8f5] border-[#e5dcd2] focus:border-[#ea580c] focus:bg-white'
@@ -319,7 +319,7 @@ export default function App() {
           </div>
 
           {/* Right Add Controls */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 order-2 sm:order-3">
             <button
               type="button"
               onClick={handlePickPhotos}
