@@ -20,21 +20,21 @@ export const COLLECTION_LIST: CollectionMeta[] = [
     slug: 'ui-design',
     label: 'UI & Design',
     description: 'Dashboards, websites, mobile screens & design inspiration',
-    accentClass: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+    accentClass: 'text-[#059669] bg-[#059669]/10 border-[#059669]/25',
     prompt: 'dark mode web dashboard user interface design mockup buttons charts website layout',
   },
   {
     slug: 'receipts-payments',
     label: 'Receipts & Payments',
     description: 'JazzCash, EasyPaisa, bank transfers, invoices & bills',
-    accentClass: 'text-[#c2410c] bg-orange-50 border-orange-200',
+    accentClass: 'text-[#0052CC] bg-[#0066FF]/12 border-[#0066FF]/30',
     prompt: 'mobile payment transaction receipt invoice bank transfer confirmation money paid',
   },
   {
     slug: 'code-errors',
     label: 'Code & Errors',
     description: 'VS Code, terminal stack traces, browser console & debugging logs',
-    accentClass: 'text-rose-700 bg-rose-50 border-rose-200',
+    accentClass: 'text-[#DC2626] bg-[#DC2626]/10 border-[#DC2626]/25',
     prompt: 'programming source code editor terminal console stack trace javascript error message',
   },
   {
@@ -55,7 +55,7 @@ export const COLLECTION_LIST: CollectionMeta[] = [
     slug: 'notes-docs',
     label: 'Notes & Docs',
     description: 'Lecture slides, PDF pages, articles & study notes',
-    accentClass: 'text-stone-700 bg-stone-100 border-stone-200',
+    accentClass: 'text-slate-700 bg-slate-100 border-slate-200',
     prompt: 'presentation slide document article study notes textbook page documentation',
   },
 ];

@@ -268,8 +268,8 @@ export default function App() {
       <>
         <Suspense
           fallback={
-            <div className="min-h-screen bg-[#f4efe9] text-[#1c1917] flex items-center justify-center gap-2 text-sm">
-              <Loader2 className="w-4 h-4 animate-spin text-[#ea580c]" />
+            <div className="min-h-screen bg-[#F7F9FC] text-[#0F172A] flex items-center justify-center gap-2 text-sm">
+              <Loader2 className="w-4 h-4 animate-spin text-[#0066FF]" />
               Loading SnapRecall…
             </div>
           }
@@ -287,8 +287,6 @@ export default function App() {
             }}
             showInstallButton={!isInstalled}
             onOpenInstall={() => setInstallModalOpen(true)}
-            hdScanEnabled={hdOcrEnabled}
-            onChangeScanMode={handleSelectScanMode}
           />
         </Suspense>
 
@@ -299,33 +297,18 @@ export default function App() {
           canNativeInstall={canNativeInstall}
           onTriggerNativeInstall={triggerNativeInstall}
         />
-
-        <DriveSyncModal
-          open={driveModalOpen}
-          onClose={() => setDriveModalOpen(false)}
-          isConfigured={drive.isConfigured}
-          isConnected={drive.isConnected}
-          isSyncing={drive.isSyncing}
-          lastSyncedAt={drive.lastSyncedAt}
-          progress={drive.progress}
-          error={drive.error}
-          onConnectAndSync={() => void drive.connectAndSync()}
-          onDisconnect={drive.disconnect}
-          hdOcrEnabled={hdOcrEnabled}
-          onToggleHdOcr={setHdOcrEnabled}
-        />
       </>
     );
   }
 
   // ---------------------------------------------------------------------------
-  // MAIN WORKSPACE — UNIFIED AVELA WARM PORCELAIN & CORAL-ORANGE EDITORIAL UI
+  // MAIN WORKSPACE — UNIFIED LIGHT UI + BLUISH GLOW (Web, iOS PWA & Android APK)
   // ---------------------------------------------------------------------------
   const isSearchActive = query.trim().length > 0;
 
   return (
     <div
-      className="min-h-screen bg-[#f4efe9] text-[#1c1917] flex flex-col relative overflow-x-hidden pb-20 sm:pb-0"
+      className="min-h-screen bg-[#F7F9FC] text-[#0F172A] flex flex-col relative overflow-x-clip pb-28 sm:pb-0"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
@@ -343,19 +326,30 @@ export default function App() {
       }}
       onDrop={handleDrop}
     >
+      {/* Continuous bluish ambient glow behind workspace */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(ellipse 70% 54% at 50% 24%, rgba(0,102,255,0.20) 0%, rgba(56,189,248,0.08) 40%, rgba(247,249,252,0) 74%), radial-gradient(ellipse 52% 40% at 80% 82%, rgba(0,102,255,0.12) 0%, rgba(247,249,252,0) 72%)',
+        }}
+      />
+
       {/* Full-screen Drag & Drop overlay */}
       {isDragging && (
-        <div className="fixed inset-0 z-50 bg-[#1c1917]/80 backdrop-blur-sm border-4 border-dashed border-[#ea580c] flex flex-col items-center justify-center gap-3 pointer-events-none">
-          <UploadCloud className="w-12 h-12 text-orange-400" />
-          <p className="font-serif-editorial text-3xl text-white">
+        <div className="fixed inset-0 z-50 bg-white/90 backdrop-blur-sm border-4 border-dashed border-[#0066FF] flex flex-col items-center justify-center gap-3 pointer-events-none">
+          <UploadCloud className="w-12 h-12 text-[#0066FF]" />
+          <p className="font-serif-editorial text-3xl text-[#0F172A]">
             Drop screenshots to index locally
           </p>
-          <p className="text-xs text-orange-200">100% on-device • Zero cloud upload</p>
+          <p className="text-xs text-[#475569]">Processed on your device • No cloud uploads</p>
         </div>
       )}
 
-      {/* Top Sticky Warm Porcelain Header */}
-      <header className="sticky top-0 z-30 border-b border-[#e5dcd2] bg-white/90 backdrop-blur-xl px-3 sm:px-6 py-3 space-y-2.5 shadow-[0_6px_24px_-18px_rgba(28,25,23,0.12)]">
+      {/* Top Sticky Floating Matte White Rounded Header */}
+      <div className="sticky top-0 z-30 pt-2.5 sm:pt-3 px-3 sm:px-6 pb-1.5">
+        <header className="max-w-7xl mx-auto rounded-[24px] sm:rounded-[28px] border border-[#E2E8F0] bg-white px-3.5 sm:px-5 py-2.5 sm:py-3 space-y-2.5 shadow-[0_12px_32px_-16px_rgba(15,23,42,0.14)]">
         <div className="max-w-7xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
           {/* Brand */}
           <button
@@ -363,15 +357,15 @@ export default function App() {
             onClick={() => setTab('landing')}
             className="flex items-center gap-2 shrink-0 cursor-pointer order-1"
           >
-            <img src="/favicon.svg" alt="SnapRecall" className="w-6 h-6 rounded-md" />
-            <span className="font-serif-editorial text-[22px] sm:text-[24px] leading-none text-[#1c1917]">
-              Snap<span className="italic text-[#c2410c]">Recall</span>
+            <img src="/favicon.png" alt="SnapRecall" className="w-7 h-7 object-contain" />
+            <span className="font-bold tracking-[-0.03em] text-[19px] sm:text-[21px] leading-none text-[#081736]">
+              Snap<span className="text-[#0066FF]">Recall</span>
             </span>
           </button>
 
           {/* Hybrid Search Bar — Full width on mobile (Row 2), inline on desktop */}
           <div className="w-full sm:flex-1 sm:max-w-2xl relative order-3 sm:order-2">
-            <Search className="w-4 h-4 text-[#ea580c] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#0066FF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="text"
@@ -385,10 +379,10 @@ export default function App() {
                   ? 'Listening… speak what you remember'
                   : 'Search screenshots by words or visuals…'
               }
-              className={`w-full rounded-full pl-10 pr-16 sm:pr-20 py-2 text-sm text-[#1c1917] placeholder:text-zinc-400 focus:outline-none transition border ${
+              className={`w-full rounded-full pl-10 pr-16 sm:pr-20 py-2 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none transition border ${
                 isListening
-                  ? 'bg-orange-50/70 border-[#ea580c] ring-2 ring-orange-500/20'
-                  : 'bg-[#faf8f5] border-[#e5dcd2] focus:border-[#ea580c] focus:bg-white'
+                  ? 'bg-[#0066FF]/8 border-[#0066FF] ring-2 ring-[#0066FF]/20'
+                  : 'bg-[#F7F9FC] border-[#E2E8F0] focus:border-[#0066FF] focus:bg-white focus:ring-2 focus:ring-[#0066FF]/15'
               }`}
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -396,7 +390,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="p-1 text-zinc-400 hover:text-[#1c1917] cursor-pointer"
+                  className="p-1 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
@@ -407,10 +401,10 @@ export default function App() {
                   type="button"
                   onClick={toggleListening}
                   title={isListening ? 'Stop listening' : 'Search by voice'}
-                  className={`p-1.5 rounded-full transition cursor-pointer ${
+                  className={`hidden sm:inline-flex p-1.5 rounded-full transition cursor-pointer ${
                     isListening
-                      ? 'bg-[#ea580c] text-white animate-pulse shadow-md shadow-orange-500/40'
-                      : 'text-zinc-500 hover:text-[#ea580c] hover:bg-orange-50'
+                      ? 'bg-[#0066FF] text-white animate-pulse'
+                      : 'text-[#475569] hover:text-[#0066FF] hover:bg-[#EFF3F9]'
                   }`}
                   aria-label="Voice search"
                 >
@@ -419,7 +413,7 @@ export default function App() {
               )}
             </div>
             {voiceError && (
-              <p className="absolute left-4 -bottom-5 text-[10.5px] text-rose-600 font-medium">
+              <p className="absolute left-4 -bottom-5 text-[10.5px] text-[#DC2626] font-medium">
                 {voiceError}
               </p>
             )}
@@ -436,7 +430,7 @@ export default function App() {
                   ? 'Scan your Android Screenshots folder automatically'
                   : 'Add screenshots from your device'
               }
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-xs font-medium transition cursor-pointer shadow-xs disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#0066FF] hover:bg-[#1A75FF] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
             >
               {isScanningGallery ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -451,9 +445,9 @@ export default function App() {
               type="button"
               onClick={handlePickFolder}
               title="Select Local Folder"
-              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#f5f0ea] hover:bg-orange-50 border border-[#e5dcd2] text-[#1c1917] text-xs font-medium transition cursor-pointer"
+              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#E2E8F0] text-[#0F172A] text-xs font-medium transition cursor-pointer"
             >
-              <FolderOpen className="w-3.5 h-3.5 text-[#ea580c]" /> Folder
+              <FolderOpen className="w-3.5 h-3.5 text-[#0066FF]" /> Folder
             </button>
             {totalCount > 0 && (
               <button
@@ -461,9 +455,9 @@ export default function App() {
                 onClick={() => void reindexAll()}
                 disabled={indexing.active}
                 title="Re-scan all screenshots with full top-to-bottom OCR + CLIP"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-orange-50 border border-[#e5dcd2] text-zinc-700 hover:text-[#ea580c] text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] text-xs font-medium transition cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${indexing.active ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${indexing.active ? 'animate-spin text-[#0066FF]' : ''}`} />
                 Re-Scan
               </button>
             )}
@@ -473,20 +467,20 @@ export default function App() {
               title="Optional Google Drive Sync & HD AI Scan"
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-medium transition cursor-pointer ${
                 drive.isConnected
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
-                  : 'bg-white hover:bg-orange-50 border-[#e5dcd2] text-zinc-700 hover:text-[#ea580c]'
+                  ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669] hover:bg-[#D1FAE5]'
+                  : 'bg-[#F1F5F9] hover:bg-[#E2E8F0] border-[#E2E8F0] text-[#475569] hover:text-[#0F172A]'
               }`}
             >
               {drive.isSyncing ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ea580c]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0066FF]" />
               ) : (
-                <Cloud className={`w-3.5 h-3.5 ${drive.isConnected ? 'text-emerald-600' : 'text-[#ea580c]'}`} />
+                <Cloud className={`w-3.5 h-3.5 ${drive.isConnected ? 'text-[#059669]' : 'text-[#0066FF]'}`} />
               )}
               <span className="hidden lg:inline">
                 {drive.isConnected ? 'Drive Synced' : 'Drive Sync'}
               </span>
               {hdOcrEnabled && (
-                <Sparkles className="w-3 h-3 text-[#ea580c]" aria-label="HD AI Scan enabled" />
+                <Sparkles className="w-3 h-3 text-[#0066FF]" aria-label="HD AI Scan enabled" />
               )}
             </button>
             {!isInstalled && !isNativeAndroid && (
@@ -494,9 +488,9 @@ export default function App() {
                 type="button"
                 onClick={() => setInstallModalOpen(true)}
                 title="Install SnapRecall on Android, iPhone, or Desktop"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-orange-50 border border-[#e5dcd2] text-zinc-700 hover:text-[#ea580c] text-xs font-medium transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] text-xs font-medium transition cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-[#ea580c]" />
+                <Download className="w-3.5 h-3.5 text-[#0066FF]" />
                 <span className="hidden lg:inline">Install</span>
               </button>
             )}
@@ -506,7 +500,7 @@ export default function App() {
         {/* Second Row: Pill Navigation + Search Mode + AI Status */}
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
           {/* Desktop Navigation Pills */}
-          <nav className="hidden sm:flex items-center gap-1 p-1 rounded-full bg-[#f5f0ea] border border-[#e5dcd2]">
+          <nav className="hidden sm:flex items-center gap-1 p-1 rounded-full bg-[#F1F5F9] border border-[#E2E8F0]">
             {(
               [
                 { id: 'timeline', label: 'Timeline', icon: Clock, count: totalCount },
@@ -537,20 +531,20 @@ export default function App() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-medium transition cursor-pointer ${
                     active
-                      ? 'bg-[#24211e] text-white shadow-xs'
-                      : 'text-zinc-600 hover:text-[#1c1917]'
+                      ? 'bg-[#0066FF] text-white font-semibold'
+                      : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {item.label}
                   {item.count > 0 && (
                     <span
-                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold tabular-nums ${
                         active
-                          ? 'bg-white/20 text-white'
+                          ? 'bg-white/25 text-white'
                           : item.id === 'duplicates'
-                            ? 'bg-orange-100 text-[#c2410c]'
-                            : 'bg-[#e5dcd2] text-zinc-700'
+                            ? 'bg-[#0066FF]/15 text-[#0052CC]'
+                            : 'bg-white text-[#475569]'
                       }`}
                     >
                       {item.count}
@@ -563,7 +557,7 @@ export default function App() {
 
           {/* Mode Pills & AI Engine Status */}
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex rounded-full bg-[#f5f0ea] border border-[#e5dcd2] p-0.5">
+            <div className="inline-flex rounded-full bg-[#F1F5F9] border border-[#E2E8F0] p-0.5">
               {(['hybrid', 'visual', 'text'] as SearchMode[]).map((m) => (
                 <button
                   key={m}
@@ -571,8 +565,8 @@ export default function App() {
                   onClick={() => setSearchMode(m)}
                   className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize transition cursor-pointer ${
                     searchMode === m
-                      ? 'bg-white text-[#ea580c] shadow-xs'
-                      : 'text-zinc-500 hover:text-[#1c1917]'
+                      ? 'bg-white text-[#0066FF] shadow-xs'
+                      : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >
                   {m === 'hybrid' ? 'Hybrid' : m === 'visual' ? 'Visual (CLIP)' : 'Text (OCR)'}
@@ -580,17 +574,17 @@ export default function App() {
               ))}
             </div>
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#faf8f5] border border-[#e5dcd2] text-[11px] font-medium text-zinc-700">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7F9FC] border border-[#E2E8F0] text-[11px] font-medium text-[#475569]">
               {modelProgress.stage === 'ready' ? (
                 <>
-                  <Cpu className="w-3.5 h-3.5 text-emerald-600" />
-                  AI Ready ({modelProgress.device.toUpperCase()})
+                  <Cpu className="w-3.5 h-3.5 text-[#059669]" />
+                  <span className="text-[#0F172A]">AI Ready ({modelProgress.device.toUpperCase()})</span>
                 </>
               ) : modelProgress.stage === 'error' ? (
-                <span className="text-rose-600">AI Error (OCR Fallback)</span>
+                <span className="text-[#DC2626]">AI Error (OCR Fallback)</span>
               ) : (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ea580c]" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0066FF]" />
                   {modelProgress.stage === 'loading-ocr'
                     ? 'Loading OCR (~5MB)…'
                     : `Loading CLIP ${modelProgress.clipProgress}%`}
@@ -599,55 +593,56 @@ export default function App() {
             </span>
 
             {isSearchActive && (
-              <span className="text-[11px] font-medium text-zinc-500">
+              <span className="text-[11px] font-medium text-[#475569] tabular-nums">
                 {isSearching ? 'Encoding…' : `${searchLatencyMs} ms`}
               </span>
             )}
           </div>
         </div>
-      </header>
+        </header>
+      </div>
 
       {/* Native Android Gallery Scan Notice */}
       {galleryScanNotice && (
-        <div className="bg-emerald-50 border-b border-emerald-200 px-4 py-2 text-xs text-emerald-800 text-center font-medium">
+        <div className="relative z-10 bg-[#ECFDF5] border-b border-[#A7F3D0] px-4 py-2 text-xs text-[#059669] text-center font-medium">
           {galleryScanNotice}
         </div>
       )}
 
       {/* Live Indexing Progress Banner */}
       {indexing.active && (
-        <div className="bg-orange-50 border-b border-orange-200 px-4 py-2 text-xs text-[#9a3412] flex items-center justify-center gap-3">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ea580c] shrink-0" />
+        <div className="relative z-10 bg-[#EFF6FF] border-b border-[#BFDBFE] px-4 py-2 text-xs text-[#475569] flex items-center justify-center gap-3">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0066FF] shrink-0" />
           <span>
             Indexing locally ({indexing.completed}/{indexing.total}):{' '}
-            <strong className="text-[#1c1917]">{indexing.currentFilename}</strong>
+            <strong className="text-[#0F172A]">{indexing.currentFilename}</strong>
           </span>
         </div>
       )}
 
       {/* Dedicated Prominent Scan Mode Bar (Offline Scan <-> HD Scan) */}
-      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="relative z-10 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 flex-wrap">
           <ScanModeSwitch hdEnabled={hdOcrEnabled} onChange={handleSelectScanMode} />
-          <span className="text-[11.5px] text-zinc-500">
+          <span className="text-[11.5px] text-[#475569]">
             {hdOcrEnabled
               ? 'HD Scan active — reads tiny tables, logos & Urdu (~2s)'
-              : 'Offline Scan active — 100% private on your device'}
+              : 'Offline Scan active — processed locally on your device'}
           </span>
         </div>
       </div>
 
       {/* Active Collection Filter Chip & Example Query Chips */}
-      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 space-y-2">
+      <div className="relative z-10 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 space-y-2">
         {totalCount > 0 && (tab === 'timeline' || tab === 'favorites') && (
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <span className="text-[11px] font-medium text-zinc-400 shrink-0">Try:</span>
+            <span className="text-[11px] font-medium text-[#64748B] shrink-0">Try:</span>
             {EXAMPLE_QUERIES.map((sample) => (
               <button
                 key={sample}
                 type="button"
                 onClick={() => setQuery(sample)}
-                className="shrink-0 text-[11.5px] px-3 py-1 rounded-full bg-white hover:bg-orange-50 border border-[#e5dcd2] text-zinc-700 hover:text-[#ea580c] hover:border-orange-200 transition cursor-pointer"
+                className="shrink-0 text-[11.5px] px-3 py-1 rounded-full bg-white hover:bg-[#EFF3F9] border border-[#E2E8F0] hover:border-[#0066FF]/50 text-[#475569] hover:text-[#0F172A] transition cursor-pointer"
               >
                 {sample}
               </button>
@@ -657,13 +652,13 @@ export default function App() {
 
         {activeCollection !== 'all' && activeCollection !== 'favorites' && tab === 'timeline' && (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-zinc-500">Filtered by collection:</span>
-            <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-[#c2410c] font-semibold">
+            <span className="text-xs text-[#475569]">Filtered by collection:</span>
+            <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[#0066FF]/12 border border-[#0066FF]/30 text-[#0052CC] font-semibold">
               {COLLECTION_META_MAP[activeCollection].label}
               <button
                 type="button"
                 onClick={() => setActiveCollection('all')}
-                className="hover:text-[#1c1917] cursor-pointer"
+                className="hover:text-[#0F172A] cursor-pointer"
                 aria-label="Remove collection filter"
               >
                 <X className="w-3.5 h-3.5" />
@@ -674,7 +669,7 @@ export default function App() {
       </div>
 
       {/* Main View Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
         {(tab === 'timeline' || tab === 'favorites') && (
           <TimelineView
             results={results}
@@ -711,14 +706,16 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#e5dcd2] px-2 py-2 grid grid-cols-4 gap-1">
+      {/* Floating Matte White Rounded Mobile Bottom Pill Navigation with Raised Center Mic */}
+      <nav
+        aria-label="Mobile navigation"
+        className="sm:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-md rounded-full bg-white border border-[#E2E8F0] px-2 py-1.5 grid grid-cols-5 items-center gap-0.5 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.2)]"
+        style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
         {(
           [
             { id: 'timeline', label: 'Timeline', icon: Clock },
             { id: 'favorites', label: 'Favorites', icon: Heart },
-            { id: 'collections', label: 'Albums', icon: Layers },
-            { id: 'duplicates', label: 'Dupes', icon: CopyCheck },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -731,8 +728,54 @@ export default function App() {
                 setTab(item.id);
                 if (item.id === 'timeline') setActiveCollection('all');
               }}
-              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[11px] font-semibold cursor-pointer ${
-                active ? 'text-[#ea580c] bg-orange-50' : 'text-zinc-500'
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[10px] font-semibold cursor-pointer transition-colors ${
+                active ? 'text-[#0066FF] bg-[#0066FF]/10' : 'text-[#64748B]'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {item.label}
+            </button>
+          );
+        })}
+
+        {/* Raised Center Voice Search Mic Button */}
+        <button
+          type="button"
+          onClick={() => {
+            if (isVoiceSupported) {
+              toggleListening();
+            } else {
+              searchInputRef.current?.focus();
+            }
+          }}
+          aria-label={isListening ? 'Stop voice search' : 'Search by voice'}
+          title={isListening ? 'Stop listening' : 'Search by voice'}
+          className={`-mt-6 w-14 h-14 rounded-full mx-auto flex items-center justify-center border-4 border-[#F7F9FC] cursor-pointer transition-transform active:scale-95 shadow-[0_10px_28px_-6px_rgba(0,102,255,0.55)] ${
+            isListening
+              ? 'bg-[#DC2626] text-white animate-pulse'
+              : 'bg-[#0066FF] hover:bg-[#1A75FF] text-white'
+          }`}
+        >
+          {isListening ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
+        </button>
+
+        {(
+          [
+            { id: 'collections', label: 'Albums', icon: Layers },
+            { id: 'duplicates', label: 'Dupes', icon: CopyCheck },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setTab(item.id);
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[10px] font-semibold cursor-pointer transition-colors ${
+                active ? 'text-[#0066FF] bg-[#0066FF]/10' : 'text-[#64748B]'
               }`}
             >
               <Icon className="w-4 h-4" />

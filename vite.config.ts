@@ -9,21 +9,27 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icon-512.png'],
       manifest: {
         name: 'SnapRecall — Google Photos for Screenshots',
         short_name: 'SnapRecall',
         description:
           '100% on-device visual (CLIP) + OCR hybrid search for your screenshots. Zero cloud uploads.',
-        theme_color: '#f4efe9',
-        background_color: '#f4efe9',
+        theme_color: '#F7F9FC',
+        background_color: '#F7F9FC',
         display: 'standalone',
         start_url: '/',
         icons: [
           {
-            src: '/favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
+            src: '/favicon.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
             purpose: 'any maskable',
           },
         ],

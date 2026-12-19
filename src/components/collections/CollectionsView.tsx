@@ -13,7 +13,7 @@ function CoverThumb({ blob, coverId }: { blob?: Blob; coverId?: string }) {
   const url = useObjectUrl(blob, coverId);
   if (!url) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-[#faf8f5] text-zinc-300">
+      <div className="w-full h-full flex items-center justify-center bg-[#F1F5F9] text-[#94A3B8]">
         <Layers className="w-8 h-8" />
       </div>
     );
@@ -31,11 +31,11 @@ export function CollectionsView({ screenshots, onSelectCollection }: Collections
 
   return (
     <div className="space-y-6 pb-24 sm:pb-8">
-      <div className="border-b border-[#e5dcd2] pb-3">
-        <h2 className="font-serif-editorial text-3xl text-[#1c1917]">
-          Automatic <span className="italic text-[#c2410c]">Smart Collections</span>
+      <div className="border-b border-[#E2E8F0] pb-3">
+        <h2 className="font-serif-editorial text-3xl text-[#0F172A]">
+          Automatic <span className="italic text-[#0066FF]">Smart Collections</span>
         </h2>
-        <p className="text-xs text-zinc-500 mt-1">
+        <p className="text-xs text-[#475569] mt-1">
           Screenshots are automatically organized on-device using Zero-Shot CLIP + OCR keyword rules.
         </p>
       </div>
@@ -46,21 +46,21 @@ export function CollectionsView({ screenshots, onSelectCollection }: Collections
             key={meta.slug}
             type="button"
             onClick={() => onSelectCollection(meta.slug)}
-            className="text-left rounded-[24px] overflow-hidden bg-white border border-[#e5dcd2] hover:border-[#ea580c]/60 hover:shadow-[0_18px_40px_-18px_rgba(234,88,12,0.18)] transition group cursor-pointer flex flex-col"
+            className="text-left rounded-[22px] overflow-hidden bg-white hover:bg-[#FAFBFD] border border-[#E2E8F0] hover:border-[#0066FF]/50 transition-colors group cursor-pointer flex flex-col shadow-[0_8px_24px_-16px_rgba(15,23,42,0.12)]"
           >
-            <div className="aspect-[16/9] bg-[#faf8f5] overflow-hidden relative flex items-center justify-center">
+            <div className="aspect-[16/9] bg-[#F1F5F9] overflow-hidden relative flex items-center justify-center">
               <CoverThumb blob={cover} coverId={coverId} />
               <span
-                className={`absolute top-3 right-3 text-xs px-2.5 py-0.5 rounded-full border font-semibold backdrop-blur bg-white/90 ${meta.accentClass}`}
+                className={`absolute top-3 right-3 text-xs px-2.5 py-0.5 rounded-full border font-semibold bg-white/95 ${meta.accentClass}`}
               >
                 {count} {count === 1 ? 'item' : 'items'}
               </span>
             </div>
-            <div className="p-4 space-y-1 border-t border-[#f0e9e0]">
-              <h3 className="font-semibold text-[#1c1917] group-hover:text-[#ea580c] transition">
+            <div className="p-4 space-y-1 border-t border-[#E2E8F0]">
+              <h3 className="font-semibold text-[#0F172A] group-hover:text-[#0066FF] transition-colors">
                 {meta.label}
               </h3>
-              <p className="text-xs text-zinc-500 line-clamp-2">{meta.description}</p>
+              <p className="text-xs text-[#475569] line-clamp-2">{meta.description}</p>
             </div>
           </button>
         ))}

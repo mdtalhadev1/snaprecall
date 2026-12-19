@@ -41,11 +41,11 @@ function SimilarThumb({
     <button
       type="button"
       onClick={onClick}
-      className="relative rounded-xl overflow-hidden border border-[#e5dcd2] hover:border-[#ea580c] aspect-square bg-[#faf8f5] cursor-pointer group"
+      className="relative rounded-xl overflow-hidden border border-[#E2E8F0] hover:border-[#0066FF] aspect-square bg-[#F1F5F9] cursor-pointer group"
       title={`${item.filename} (${Math.round(score * 100)}% similar)`}
     >
       {url && <img src={url} alt={item.filename} className="w-full h-full object-contain p-0.5" />}
-      <span className="absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded-md bg-white/95 text-[#ea580c] font-semibold border border-orange-200/80">
+      <span className="absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded-md bg-white/95 text-[#059669] font-semibold border border-[#A7F3D0] tabular-nums">
         {Math.round(score * 100)}%
       </span>
     </button>
@@ -126,15 +126,14 @@ export function LightboxModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#1c1917]/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-6"
+      className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-md flex items-center justify-center p-2 sm:p-6"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-6xl max-h-[92vh] bg-white border border-[#e5dcd2] rounded-[28px] overflow-hidden flex flex-col lg:flex-row shadow-2xl"
+        className="w-full max-w-6xl max-h-[92vh] bg-white border border-[#E2E8F0] rounded-[26px] overflow-hidden flex flex-col lg:flex-row shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Left: Full Resolution Image on neutral studio surface */}
-        <div className="relative flex-1 bg-[#141312] flex items-center justify-center min-h-[42vh] lg:min-h-[75vh] p-4">
+        <div className="relative flex-1 bg-[#0F172A] flex items-center justify-center min-h-[42vh] lg:min-h-[75vh] p-4">
           {displayUrl && (
             <img
               src={displayUrl}
@@ -147,7 +146,7 @@ export function LightboxModal({
             <button
               type="button"
               onClick={() => onSelect(allScreenshots[currentIndex - 1])}
-              className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/90 border border-[#e5dcd2] text-[#1c1917] hover:bg-white shadow-md cursor-pointer"
+              className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/95 border border-[#E2E8F0] text-[#0F172A] hover:bg-white cursor-pointer shadow-md"
               aria-label="Previous screenshot"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -158,7 +157,7 @@ export function LightboxModal({
             <button
               type="button"
               onClick={() => onSelect(allScreenshots[currentIndex + 1])}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/90 border border-[#e5dcd2] text-[#1c1917] hover:bg-white shadow-md cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/95 border border-[#E2E8F0] text-[#0F172A] hover:bg-white cursor-pointer shadow-md"
               aria-label="Next screenshot"
             >
               <ChevronRight className="w-5 h-5" />
@@ -166,14 +165,13 @@ export function LightboxModal({
           )}
         </div>
 
-        {/* Right: Warm Editorial Inspector Drawer */}
-        <aside className="w-full lg:w-96 border-t lg:border-t-0 lg:border-l border-[#e5dcd2] bg-[#faf8f5] p-5 flex flex-col gap-5 overflow-y-auto max-h-[45vh] lg:max-h-[92vh]">
+        <aside className="w-full lg:w-96 border-t lg:border-t-0 lg:border-l border-[#E2E8F0] bg-[#F7F9FC] p-5 flex flex-col gap-5 overflow-y-auto max-h-[45vh] lg:max-h-[92vh]">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="font-semibold text-[#1c1917] text-sm truncate" title={screenshot.filename}>
+              <h3 className="font-semibold text-[#0F172A] text-sm truncate" title={screenshot.filename}>
                 {screenshot.filename}
               </h3>
-              <p className="text-xs text-zinc-500 mt-0.5">
+              <p className="text-xs text-[#475569] mt-0.5 tabular-nums">
                 {screenshot.width}×{screenshot.height} • {(screenshot.fileSize / 1024).toFixed(0)} KB •{' '}
                 {new Date(screenshot.capturedAt).toLocaleString()}
               </p>
@@ -181,22 +179,21 @@ export function LightboxModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-full text-zinc-500 hover:text-[#1c1917] hover:bg-[#ebe3d9] cursor-pointer transition"
+              className="p-1.5 rounded-full text-[#475569] hover:text-[#0F172A] hover:bg-[#E2E8F0] cursor-pointer transition"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Quick Action Buttons */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onToggleFavorite(screenshot.id)}
               className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border text-xs font-medium cursor-pointer transition ${
                 screenshot.isFavorite === 1
-                  ? 'bg-rose-50 border-rose-200 text-rose-600'
-                  : 'bg-white border-[#e5dcd2] text-zinc-700 hover:border-[#24211e]'
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                  : 'bg-white border-[#E2E8F0] text-[#0F172A] hover:border-[#0066FF]/60'
               }`}
             >
               <Heart
@@ -212,21 +209,20 @@ export function LightboxModal({
                 onDelete(screenshot.id);
                 onClose();
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#e5dcd2] text-zinc-600 hover:text-rose-600 hover:border-rose-200 text-xs font-medium cursor-pointer transition"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-white border border-[#E2E8F0] text-[#475569] hover:text-[#DC2626] hover:border-[#FECACA] text-xs font-medium cursor-pointer transition"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
           </div>
 
-          {/* Auto-Collections & Dominant Color */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
                 Smart Collections
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500">
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[#475569] font-mono">
                 <span
-                  className="w-3 h-3 rounded-full border border-zinc-300"
+                  className="w-3 h-3 rounded-full border border-[#CBD5E1]"
                   style={{ backgroundColor: screenshot.dominantColor }}
                 />
                 {screenshot.dominantColor}
@@ -246,15 +242,14 @@ export function LightboxModal({
                   );
                 })
               ) : (
-                <span className="text-xs text-zinc-400">Uncategorized</span>
+                <span className="text-xs text-[#64748B]">Uncategorized</span>
               )}
             </div>
           </div>
 
-          {/* Extracted OCR Text + 1-Click Copy, Offline Re-Scan & HD AI Scan */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
                 Text Found in Image
               </span>
               <div className="flex items-center gap-2.5">
@@ -264,7 +259,7 @@ export function LightboxModal({
                     onClick={() => void handleHdScan()}
                     disabled={hdScanning || isReindexing}
                     title="Scan text in high detail"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[11px] font-semibold text-[#c2410c] disabled:opacity-50 cursor-pointer transition"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0066FF]/10 hover:bg-[#0066FF]/20 border border-[#0066FF]/30 text-[11px] font-semibold text-[#0052CC] disabled:opacity-50 cursor-pointer transition"
                   >
                     <Sparkles className={`w-3 h-3 ${hdScanning ? 'animate-spin' : ''}`} />
                     {hdScanning ? 'Scanning…' : 'HD Scan'}
@@ -276,9 +271,9 @@ export function LightboxModal({
                     onClick={() => onReindex(screenshot)}
                     disabled={isReindexing || hdScanning}
                     title="Scan again offline"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-[#ea580c] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#475569] hover:text-[#0066FF] disabled:opacity-50 cursor-pointer"
                   >
-                    <RefreshCw className={`w-3 h-3 ${isReindexing ? 'animate-spin text-[#ea580c]' : ''}`} />
+                    <RefreshCw className={`w-3 h-3 ${isReindexing ? 'animate-spin text-[#0066FF]' : ''}`} />
                     {isReindexing ? 'Scanning…' : 'Re-Scan'}
                   </button>
                 )}
@@ -286,20 +281,20 @@ export function LightboxModal({
                   <button
                     type="button"
                     onClick={handleCopyOcr}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#ea580c] hover:text-[#c2410c] cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0066FF] hover:text-[#1A75FF] cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
                     {copied ? 'Copied!' : 'Copy All'}
                   </button>
                 )}
               </div>
             </div>
             {hdError && (
-              <p className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5">
+              <p className="text-[11px] text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-2.5 py-1.5">
                 {hdError}
               </p>
             )}
-            <div className="rounded-2xl bg-white border border-[#e5dcd2] p-3.5 font-mono text-[11.5px] text-zinc-700 max-h-64 overflow-y-auto whitespace-pre-wrap break-words leading-relaxed select-text">
+            <div className="rounded-2xl bg-white border border-[#E2E8F0] p-3.5 font-mono text-[11.5px] text-[#0F172A] max-h-64 overflow-y-auto whitespace-pre-wrap break-words leading-relaxed select-text">
               {screenshot.ocrText ||
                 (screenshot.status === 'pending' || isReindexing || hdScanning
                   ? 'OCR indexing in progress…'
@@ -307,11 +302,10 @@ export function LightboxModal({
             </div>
           </div>
 
-          {/* Visually Similar Screenshots */}
           {similarItems.length > 0 && (
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-[#ea580c]" /> Visually Similar
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-[#0066FF]" /> Visually Similar
               </span>
               <div className="grid grid-cols-4 gap-2">
                 {similarItems.map((sim) => (
