@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'SnapRecall',
   webDir: 'dist',
   android: {
-    backgroundColor: '#f4efe9',
+    backgroundColor: '#F7F9FC',
     allowMixedContent: true,
     adjustMarginsForEdgeToEdge: 'force',
   },

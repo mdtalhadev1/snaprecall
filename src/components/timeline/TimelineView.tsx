@@ -72,22 +72,18 @@ export function TimelineView({
 
   if (totalCount === 0) {
     return (
-      <div className="rounded-[28px] border border-dashed border-[#d6ccc2] bg-white p-8 sm:p-14 text-center max-w-2xl mx-auto my-8 space-y-6 shadow-xs">
-        <div className="w-24 h-24 rounded-3xl bg-[#faf8f5] border border-[#efe7dd] flex items-center justify-center mx-auto p-3 shadow-xs">
-          <img
-            src="/icons3d/devices-3d.png"
-            alt="Add screenshots"
-            className="w-full h-full object-contain select-none"
-          />
+      <div className="rounded-[26px] border border-dashed border-[#CBD5E1] bg-white/95 p-8 sm:p-14 text-center max-w-2xl mx-auto my-8 space-y-6 shadow-[0_14px_36px_-22px_rgba(15,23,42,0.12)]">
+        <div className="w-20 h-20 rounded-3xl bg-[#0066FF]/12 border border-[#0066FF]/25 flex items-center justify-center mx-auto text-[#0066FF]">
+          <ImagePlus className="w-9 h-9" />
         </div>
 
         <div className="space-y-2">
-          <h2 className="font-serif-editorial text-3xl sm:text-4xl text-[#1c1917]">
-            Add screenshots to <span className="italic text-[#c2410c]">start searching</span>
+          <h2 className="font-serif-editorial text-3xl sm:text-4xl text-[#0F172A]">
+            Add screenshots to <span className="italic text-[#0066FF]">start searching</span>
           </h2>
-          <p className="text-sm text-zinc-500 max-w-md mx-auto leading-relaxed">
-            100% on-device indexing. Your screenshots never leave your device — drag &amp; drop
-            images anywhere or load our built-in demo pack to test immediately.
+          <p className="text-sm text-[#475569] max-w-md mx-auto leading-relaxed">
+            On-device indexing. Your screenshots stay in local storage on your device — drag &amp;
+            drop images anywhere or load our built-in demo pack to test immediately.
           </p>
         </div>
 
@@ -97,7 +93,7 @@ export function TimelineView({
               type="button"
               onClick={onScanAndroidGallery}
               disabled={isScanningGallery}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#ea580c] hover:bg-[#c2410c] text-white font-semibold text-sm transition cursor-pointer disabled:opacity-60 shadow-xs"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0066FF] hover:bg-[#1A75FF] text-white font-semibold text-sm transition cursor-pointer disabled:opacity-60"
             >
               <Smartphone className="w-4 h-4" />
               {isScanningGallery ? 'Scanning Phone Screenshots…' : 'Allow & Scan Phone Screenshots'}
@@ -108,24 +104,24 @@ export function TimelineView({
             type="button"
             onClick={onLoadDemo}
             disabled={isLoadingDemo}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white font-medium text-sm transition cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0066FF] hover:bg-[#1A75FF] text-white font-semibold text-sm transition cursor-pointer disabled:opacity-60 shadow-[0_10px_24px_-8px_rgba(0,102,255,0.45)]"
           >
-            <Sparkles className="w-4 h-4 text-orange-300" />
+            <Sparkles className="w-4 h-4" />
             {isLoadingDemo ? 'Generating Demo Pack…' : 'Try 1-Click Demo Pack (8 Screenshots)'}
           </button>
 
           <button
             type="button"
             onClick={onPickPhotos}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#f5f0ea] hover:bg-orange-50 border border-[#e5dcd2] text-[#1c1917] font-medium text-sm transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#E2E8F0] text-[#0F172A] font-medium text-sm transition cursor-pointer"
           >
-            <ImagePlus className="w-4 h-4 text-[#ea580c]" /> Select Screenshots
+            <ImagePlus className="w-4 h-4 text-[#0066FF]" /> Select Screenshots
           </button>
 
           <button
             type="button"
             onClick={onPickFolder}
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-[#faf8f5] border border-[#e5dcd2] text-zinc-700 font-medium text-sm transition cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] font-medium text-sm transition cursor-pointer"
           >
             <FolderOpen className="w-4 h-4" /> Select Folder
           </button>
@@ -136,9 +132,9 @@ export function TimelineView({
 
   if (results.length === 0) {
     return (
-      <div className="rounded-[24px] border border-[#e5dcd2] bg-white p-10 text-center space-y-2 my-6">
-        <p className="text-[#1c1917] font-semibold">No matching screenshots found</p>
-        <p className="text-xs text-zinc-500">
+      <div className="rounded-[22px] border border-[#E2E8F0] bg-white/95 p-10 text-center space-y-2 my-6 shadow-[0_10px_28px_-20px_rgba(15,23,42,0.1)]">
+        <p className="text-[#0F172A] font-semibold">No matching screenshots found</p>
+        <p className="text-xs text-[#475569]">
           Try switching between Hybrid, Visual (CLIP), and Text (OCR) modes or wait for background
           indexing to finish.
         </p>
@@ -150,9 +146,9 @@ export function TimelineView({
     <div className="space-y-8 pb-24 sm:pb-8">
       {grouped.map((group) => (
         <section key={group.label} className="space-y-3.5">
-          <div className="flex items-center justify-between border-b border-[#e5dcd2] pb-2">
-            <h3 className="font-serif-editorial text-2xl text-[#1c1917]">{group.label}</h3>
-            <span className="text-xs font-medium text-zinc-400">{group.items.length} items</span>
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+            <h3 className="font-serif-editorial text-2xl text-[#0F172A]">{group.label}</h3>
+            <span className="text-xs font-medium text-[#64748B]">{group.items.length} items</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

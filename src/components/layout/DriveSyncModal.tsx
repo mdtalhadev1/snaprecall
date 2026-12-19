@@ -67,62 +67,58 @@ export function DriveSyncModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#1c1917]/65 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-md flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-white border border-[#e5dcd2] rounded-[28px] shadow-2xl overflow-hidden"
+        className="w-full max-w-lg bg-white border border-[#E2E8F0] rounded-[26px] shadow-2xl overflow-hidden text-[#0F172A]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-6 py-5 border-b border-[#e5dcd2] bg-[#faf8f5] flex items-center justify-between">
+        <div className="px-6 py-5 border-b border-[#E2E8F0] bg-[#F7F9FC] flex items-center justify-between">
           <div>
-            <h2 className="font-serif-editorial text-2xl text-[#1c1917] leading-tight">
+            <h2 className="font-serif-editorial text-2xl text-[#0F172A] leading-tight">
               Backup &amp; HD Scan
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
-              Optional extras — SnapRecall works 100% privately on your device by default.
+            <p className="text-xs text-[#475569] mt-0.5">
+              Optional extras — SnapRecall works locally on your device by default.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-full text-zinc-500 hover:text-[#1c1917] hover:bg-[#ebe3d9] cursor-pointer transition"
+            className="p-2 rounded-full text-[#475569] hover:text-[#0F172A] hover:bg-[#E2E8F0] cursor-pointer transition"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-          {/* Section 1: Bring Your Own Cloud — Google Drive */}
-          <div className="rounded-2xl border border-[#e5dcd2] bg-[#faf8f5] p-4 space-y-3.5">
+        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-[#F7F9FC] p-4 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white border border-[#e5dcd2] flex items-center justify-center shrink-0">
-                  <Cloud className={`w-4 h-4 ${isConnected ? 'text-emerald-600' : 'text-[#ea580c]'}`} />
+                <div className="w-9 h-9 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center shrink-0">
+                  <Cloud className={`w-4 h-4 ${isConnected ? 'text-[#059669]' : 'text-[#0066FF]'}`} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#1c1917]">
-                    Google Drive Backup
-                  </h3>
-                  <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">Google Drive Backup</h3>
+                  <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">
                     Save a private copy of your screenshots in your own Google Drive so you can
                     access them on both your phone and computer.
                   </p>
                 </div>
               </div>
               {isConnected && (
-                <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700">
+                <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] font-semibold text-[#059669]">
                   <CheckCircle2 className="w-3 h-3" /> Connected
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-zinc-500 bg-white border border-[#ebe3d9] rounded-xl px-3 py-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <div className="flex items-center gap-2 text-[11px] text-[#475569] bg-white border border-[#E2E8F0] rounded-xl px-3 py-2">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#059669] shrink-0" />
               <span>
-                Your screenshots stay in your own <strong className="text-[#1c1917]">SnapRecall Sync</strong> folder. SnapRecall never sees your other Drive files and never uses any outside server.
+                Your screenshots stay in your own <strong className="text-[#0F172A]">SnapRecall Sync</strong> folder. SnapRecall never sees your other Drive files.
               </span>
             </div>
 
@@ -136,10 +132,10 @@ export function DriveSyncModal({
               <div
                 className={`text-xs rounded-xl px-3 py-2 border ${
                   progress.phase === 'error'
-                    ? 'bg-rose-50 border-rose-200 text-rose-700'
+                    ? 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
                     : progress.phase === 'done'
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-orange-50 border-orange-200 text-[#9a3412]'
+                      ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]'
+                      : 'bg-[#EFF6FF] border-[#BFDBFE] text-[#0052CC]'
                 }`}
               >
                 {progress.message}
@@ -147,7 +143,7 @@ export function DriveSyncModal({
             )}
 
             {error && progress.phase !== 'error' && (
-              <p className="text-xs text-rose-600">{error}</p>
+              <p className="text-xs text-[#DC2626]">{error}</p>
             )}
 
             <div className="flex items-center justify-between gap-2 pt-1">
@@ -156,18 +152,14 @@ export function DriveSyncModal({
                   type="button"
                   onClick={onConnectAndSync}
                   disabled={isSyncing || !isConfigured}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0066FF] hover:bg-[#1A75FF] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                 >
                   {isSyncing ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <RefreshCw className="w-3.5 h-3.5" />
                   )}
-                  {isSyncing
-                    ? 'Syncing…'
-                    : isConnected
-                      ? 'Sync Now'
-                      : 'Connect Google Drive'}
+                  {isSyncing ? 'Syncing…' : isConnected ? 'Sync Now' : 'Connect Google Drive'}
                 </button>
 
                 {isConnected && (
@@ -175,7 +167,7 @@ export function DriveSyncModal({
                     type="button"
                     onClick={onDisconnect}
                     disabled={isSyncing}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-rose-50 border border-[#e5dcd2] text-zinc-600 hover:text-rose-600 text-xs font-medium transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#FEF2F2] border border-[#E2E8F0] text-[#475569] hover:text-[#DC2626] text-xs font-medium transition cursor-pointer"
                   >
                     <CloudOff className="w-3.5 h-3.5" /> Disconnect
                   </button>
@@ -183,27 +175,24 @@ export function DriveSyncModal({
               </div>
 
               {lastSyncedAt && (
-                <span className="text-[11px] text-zinc-400">
+                <span className="text-[11px] text-[#64748B] tabular-nums">
                   Last sync: {new Date(lastSyncedAt).toLocaleTimeString()}
                 </span>
               )}
             </div>
           </div>
 
-          {/* Section 2: Optional HD AI Scan (Gemini Flash Vision OCR) */}
-          <div className="rounded-2xl border border-[#e5dcd2] bg-[#faf8f5] p-4 space-y-3.5">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-[#F7F9FC] p-4 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white border border-[#e5dcd2] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4 text-[#ea580c]" />
+                <div className="w-9 h-9 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4 text-[#0066FF]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#1c1917]">
-                    HD Text Scan
-                  </h3>
-                  <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">HD Text Scan</h3>
+                  <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">
                     Reads tiny text, tables, app names, and Urdu clearly in ~2 seconds. Turn off
-                    anytime to keep scanning 100% offline.
+                    anytime to keep scanning offline.
                   </p>
                 </div>
               </div>
@@ -215,12 +204,12 @@ export function DriveSyncModal({
                 disabled={!hdReady && !hdOcrEnabled}
                 onClick={() => onToggleHdOcr(!hdOcrEnabled)}
                 className={`relative shrink-0 w-11 h-6 rounded-full transition cursor-pointer disabled:opacity-40 ${
-                  hdOcrEnabled ? 'bg-[#ea580c]' : 'bg-zinc-300'
+                  hdOcrEnabled ? 'bg-[#0066FF]' : 'bg-[#CBD5E1]'
                 }`}
                 title="Automatically use HD Text Scan on new screenshots"
               >
                 <span
-                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
                     hdOcrEnabled ? 'translate-x-5' : 'translate-x-0'
                   }`}
                 />
@@ -228,13 +217,13 @@ export function DriveSyncModal({
             </div>
 
             {hasEnvGeminiKey ? (
-              <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+              <p className="text-xs text-[#059669] bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl px-3 py-2">
                 HD Text Scan is ready! Turn the switch on above for new screenshots, or tap{' '}
                 <strong>HD Scan</strong> on any open screenshot.
               </p>
             ) : (
               <div className="space-y-2">
-                <label className="block text-[11px] font-medium text-zinc-600">
+                <label className="block text-[11px] font-medium text-[#475569]">
                   Optional personal AI key (saved only on this device):
                 </label>
                 <div className="flex items-center gap-2">
@@ -243,12 +232,12 @@ export function DriveSyncModal({
                     value={customKey}
                     onChange={(e) => setCustomKey(e.target.value)}
                     placeholder="Paste your free AI Studio key"
-                    className="flex-1 rounded-full bg-white border border-[#e5dcd2] px-3.5 py-1.5 text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#ea580c]"
+                    className="flex-1 rounded-full bg-white border border-[#E2E8F0] px-3.5 py-1.5 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0066FF]"
                   />
                   <button
                     type="button"
                     onClick={handleSaveKey}
-                    className="px-3.5 py-1.5 rounded-full bg-[#24211e] hover:bg-[#ea580c] text-white text-xs font-medium cursor-pointer transition"
+                    className="px-3.5 py-1.5 rounded-full bg-[#0066FF] hover:bg-[#1A75FF] text-white text-xs font-semibold cursor-pointer transition"
                   >
                     {keySaved ? 'Saved!' : 'Save'}
                   </button>
